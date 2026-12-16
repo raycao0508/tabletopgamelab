@@ -1,0 +1,16 @@
+{
+  "name": "tabletopgamelab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Tabletop Game Lab 桌游实验室",
+  "scripts": {
+    "dev": "wrangler pages dev site",
+    "deploy": "wrangler pages deploy site --project-name tabletopgamelab",
+    "db:init": "wrangler d1 execute tabletopgamelab-db --remote --file=schema.sql",
+    "db:seed": "wrangler d1 execute tabletopgamelab-db --remote --file=seed-admin.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabletop Game Lab · 桌游实验室</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/#games">桌游列表</a>
+      <span class="sep"></span>
+      <span id="nav-auth"></span>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <section class="hero">
+      <div class="en">TABLETOP GAME LAB</div>
+      <h1>桌游实验室</h1>
+      <p>学生社团自研桌游平台——在这里发现、游玩与联机对战我们的原创桌游。</p>
+    </section>
+
+    <section id="games">
+      <div class="section-title">
+        <h2>🃏 桌游列表</h2>
+        <span class="count" id="game-count"></span>
+      </div>
+      <div class="games-grid" id="games-grid">
+        <div class="game-card"><div class="desc">正在加载桌游列表…</div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
+
+<script src="/assets/site.js"></script>
+<script>
+function renderGames(games) {
+  const grid = document.getElementById('games-grid');
+  const count = document.getElementById('game-count');
+  if (!games.length) {
+    grid.innerHTML = '<div class="game-card"><div class="desc">暂时还没有上架的桌游，敬请期待。</div></div>';
+    count.textContent = '';
+    return;
+  }
+  count.textContent = `共 ${games.length} 款`;
+  grid.innerHTML = games.map(g => {
+    const cover = g.cover
+      ? `<img src="${esc(g.cover)}" alt="${esc(g.title)}">`
+      : esc((g.title || '?').replace(/\s.*/, '').slice(0, 3));
+    return `<a class="game-card" href="${esc(g.url)}">
+      <div class="game-cover">${cover}</div>
+      <h3>${esc(g.title)}</h3>
+      <div class="desc">${esc(g.description || '')}</div>
+      <div class="game-meta">
+        <span class="badge ${g.online ? 'online' : 'offline'}">${g.online ? '支持联机对战' : '单人'}</span>
+        <span class="play-link">进入游戏 →</span>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+async function loadGames() {
+  const { res, data } = await api('/api/games');
+  if (res.ok && data && Array.isArray(data.games)) {
+    renderGames(data.games);
+  } else {
+    // 后端不可达时，仍保证 Flip 7 可玩
+    renderGames([{
+      slug: 'flip7', title: 'Flip 7 · 清澜版',
+      description: '清华国学四大导师 + 清澜校园场地牌的推运气卡牌游戏，支持 2–4 人联机对战。',
+      url: '/games/flip7/', online: 1,
+    }]);
+  }
+}
+document.addEventListener('DOMContentLoaded', loadGames);
+</script>
+</body>
+</html>

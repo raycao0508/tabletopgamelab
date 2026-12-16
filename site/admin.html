@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · Tabletop Game Lab</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
+    <nav class="site-nav">
+      <a href="/">首页</a>
+      <a href="/#games">桌游列表</a>
+      <span class="sep"></span>
+      <span id="nav-auth"></span>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <div id="deny" class="panel narrow" style="display:none;">
+      <h2>无权访问</h2>
+      <p class="sub" id="deny-msg">需要管理员账号登录后才能进入管理后台。</p>
+      <a class="btn block" href="/login.html">去登录</a>
+    </div>
+
+    <div id="admin-main" style="display:none;">
+      <div class="admin-head">
+        <div>
+          <h2 style="margin:0;color:var(--navy);">🛠️ 管理后台</h2>
+          <div style="color:var(--muted);font-size:13px;margin-top:4px;">管理社团成员账号与桌游列表</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a class="btn ghost sm" href="/">返回首页</a>
+          <button class="btn danger sm" id="admin-logout">退出</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="tab active" data-tab="users">👥 用户管理</button>
+        <button class="tab" data-tab="games">🃏 桌游管理</button>
+      </div>
+
+      <!-- 用户管理 -->
+      <section id="tab-users">
+        <div class="section-title"><h2>用户列表</h2><span class="count" id="user-count"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>用户名</th><th>身份</th><th>状态</th><th>注册时间</th><th>最近登录</th><th>操作</th></tr>
+            </thead>
+            <tbody id="user-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 桌游管理 -->
+      <section id="tab-games" style="display:none;">
+        <div class="section-title"><h2>桌游列表</h2><span class="count" id="game-count-admin"></span></div>
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr><th>排序</th><th>Slug</th><th>标题</th><th>链接</th><th>联机</th><th>上架</th><th>操作</th></tr>
+            </thead>
+            <tbody id="game-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2 id="game-form-title" style="font-size:18px;">➕ 添加桌游</h2>
+          <form id="game-form">
+            <input type="hidden" id="g-id">
+            <div class="field"><label>Slug（唯一标识，小写字母/数字/连字符）</label><input id="g-slug" required placeholder="例如 flip7"></div>
+            <div class="field"><label>标题</label><input id="g-title" required placeholder="例如 Flip 7 · 清澜版"></div>
+            <div class="field"><label>简介</label><input id="g-desc" placeholder="一句话介绍"></div>
+            <div class="field"><label>链接地址</label><input id="g-url" required placeholder="/games/flip7/"></div>
+            <div class="field"><label>封面图地址（可选）</label><input id="g-cover" placeholder="https://... 或留空"></div>
+            <div class="field"><label>排序值（数字越小越靠前）</label><input id="g-sort" type="number" value="10"></div>
+            <div class="field" style="display:flex;gap:18px;align-items:center;">
+              <label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="g-online" checked style="width:auto;"> 支持联机对战</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="g-enabled" checked style="width:auto;"> 上架显示</label>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn" type="submit" id="game-save-btn">保存桌游</button>
+              <button class="btn ghost" type="button" id="game-reset-btn">重置表单</button>
+            </div>
+            <div class="msg" id="game-msg"></div>
+          </form>
+        </div>
+      </section>
+
+      <div class="msg" id="admin-msg" style="margin-top:14px;"></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
+<script src="/assets/site.js"></script>
+<script>
+let currentUser = null;
+let usersCache = [];
+let gamesCache = [];
+
+function showMsg(text, ok) {
+  const el = document.getElementById('admin-msg');
+  el.className = 'msg ' + (ok ? 'ok' : 'error');
+  el.textContent = text || '';
+  if (text) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 4000);
+}
+
+async function loadUsers() {
+  const { res, data } = await api('/api/admin/users');
+  if (!res.ok) { showMsg((data && data.error) || '读取用户失败', false); return; }
+  usersCache = data.users || [];
+  document.getElementById('user-count').textContent = `共 ${usersCache.length} 人`;
+  const rows = document.getElementById('user-rows');
+  rows.innerHTML = usersCache.map(u => {
+    const isSelf = currentUser && u.id === currentUser.id;
+    return `<tr>
+      <td>#${u.id}</td>
+      <td><b>${esc(u.username)}</b>${isSelf ? ' <span class="badge">我</span>' : ''}</td>
+      <td><span class="tag ${u.role === 'admin' ? 'admin' : 'user'}">${u.role === 'admin' ? '管理员' : '成员'}</span></td>
+      <td><span class="tag ${u.disabled ? 'off' : 'on'}">${u.disabled ? '已禁用' : '正常'}</span></td>
+      <td>${esc(fmtTime(u.created_at))}</td>
+      <td>${esc(fmtTime(u.last_login_at))}</td>
+      <td><div class="actions">
+        ${isSelf ? '<span style="color:var(--muted);font-size:12px;">当前账号</span>' : `
+          <button class="btn ghost sm" data-act="toggle-disable" data-id="${u.id}" data-disabled="${u.disabled}">${u.disabled ? '启用' : '禁用'}</button>
+          <button class="btn ghost sm" data-act="toggle-role" data-id="${u.id}" data-role="${u.role}">${u.role === 'admin' ? '降为成员' : '设为管理员'}</button>
+          <button class="btn ghost sm" data-act="reset-password" data-id="${u.id}" data-name="${esc(u.username)}">重置密码</button>
+          <button class="btn danger sm" data-act="delete" data-id="${u.id}" data-name="${esc(u.username)}">删除</button>
+        `}
+      </div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">暂无用户</td></tr>';
+}
+
+async function userAction(action, id, extra = {}) {
+  const payload = Object.assign({ action, id: Number(id) }, extra);
+  const { res, data } = await api('/api/admin/users', { method: 'POST', body: JSON.stringify(payload) });
+  if (res.ok && data && data.ok) {
+    showMsg('操作成功', true);
+    await loadUsers();
+  } else {
+    showMsg((data && data.error) || '操作失败', false);
+  }
+}
+
+document.getElementById('user-rows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const id = btn.dataset.id;
+  if (act === 'toggle-disable') {
+    const disabled = btn.dataset.disabled === '1';
+    if (disabled) { await userAction('set-disabled', id, { disabled: false }); }
+    else if (confirm('确定禁用该账号吗？禁用后该用户将被强制下线。')) {
+      await userAction('set-disabled', id, { disabled: true });
+    }
+  } else if (act === 'toggle-role') {
+    const isAdmin = btn.dataset.role === 'admin';
+    if (!isAdmin && confirm('确定将该用户设为管理员吗？')) {
+      await userAction('set-role', id, { role: 'admin' });
+    } else if (isAdmin && confirm('确定将该管理员降为普通成员吗？')) {
+      await userAction('set-role', id, { role: 'user' });
+    }
+  } else if (act === 'reset-password') {
+    const pwd = prompt('为 ' + (btn.dataset.name || '该用户') + ' 设置新密码（6–72 位）：');
+    if (pwd == null) return;
+    if (pwd.length < 6) { alert('密码至少 6 位'); return; }
+    await userAction('reset-password', id, { password: pwd });
+  } else if (act === 'delete') {
+    if (confirm('确定永久删除用户 ' + (btn.dataset.name || '') + ' 吗？此操作不可恢复。')) {
+      await userAction('delete', id);
+    }
+  }
+});
+
+async function loadGamesAdmin() {
+  const { res, data } = await api('/api/admin/games');
+  if (!res.ok) { showMsg((data && data.error) || '读取桌游失败', false); return; }
+  gamesCache = data.games || [];
+  document.getElementById('game-count-admin').textContent = `共 ${gamesCache.length} 款`;
+  document.getElementById('game-rows').innerHTML = gamesCache.map(g => `<tr>
+    <td>${esc(g.sort)}</td>
+    <td><code>${esc(g.slug)}</code></td>
+    <td><b>${esc(g.title)}</b></td>
+    <td><a href="${esc(g.url)}" target="_blank">${esc(g.url)}</a></td>
+    <td><span class="tag ${g.online ? 'on' : 'user'}">${g.online ? '是' : '否'}</span></td>
+    <td><span class="tag ${g.enabled ? 'on' : 'off'}">${g.enabled ? '上架' : '下架'}</span></td>
+    <td><div class="actions">
+      <button class="btn ghost sm" data-gact="edit" data-id="${g.id}">编辑</button>
+      <button class="btn danger sm" data-gact="delete" data-id="${g.id}" data-title="${esc(g.title)}">删除</button>
+    </div></td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">暂无桌游</td></tr>';
+}
+
+document.getElementById('game-rows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-gact]');
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  if (btn.dataset.gact === 'edit') {
+    const g = gamesCache.find(x => x.id === id);
+    if (!g) return;
+    document.getElementById('g-id').value = g.id;
+    document.getElementById('g-slug').value = g.slug;
+    document.getElementById('g-title').value = g.title;
+    document.getElementById('g-desc').value = g.description || '';
+    document.getElementById('g-url').value = g.url;
+    document.getElementById('g-cover').value = g.cover || '';
+    document.getElementById('g-sort').value = g.sort;
+    document.getElementById('g-online').checked = !!g.online;
+    document.getElementById('g-enabled').checked = !!g.enabled;
+    document.getElementById('game-form-title').textContent = '✏️ 编辑桌游：' + g.title;
+    document.getElementById('game-form').scrollIntoView({ behavior: 'smooth' });
+  } else if (btn.dataset.gact === 'delete') {
+    if (confirm('确定删除桌游「' + (btn.dataset.title || '') + '」吗？')) {
+      const { res, data } = await api('/api/admin/games', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
+      if (res.ok && data && data.ok) { showMsg('已删除', true); await loadGamesAdmin(); }
+      else showMsg((data && data.error) || '删除失败', false);
+    }
+  }
+});
+
+function resetGameForm() {
+  document.getElementById('game-form').reset();
+  document.getElementById('g-id').value = '';
+  document.getElementById('g-sort').value = '10';
+  document.getElementById('g-online').checked = true;
+  document.getElementById('g-enabled').checked = true;
+  document.getElementById('game-form-title').textContent = '➕ 添加桌游';
+}
+document.getElementById('game-reset-btn').addEventListener('click', resetGameForm);
+document.getElementById('game-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('game-msg');
+  msg.className = 'msg'; msg.textContent = '';
+  const payload = {
+    action: 'save',
+    id: document.getElementById('g-id').value ? Number(document.getElementById('g-id').value) : 0,
+    slug: document.getElementById('g-slug').value.trim(),
+    title: document.getElementById('g-title').value.trim(),
+    description: document.getElementById('g-desc').value.trim(),
+    url: document.getElementById('g-url').value.trim(),
+    cover: document.getElementById('g-cover').value.trim(),
+    sort: Number(document.getElementById('g-sort').value) || 0,
+    online: document.getElementById('g-online').checked,
+    enabled: document.getElementById('g-enabled').checked,
+  };
+  const { res, data } = await api('/api/admin/games', { method: 'POST', body: JSON.stringify(payload) });
+  if (res.ok && data && data.ok) {
+    msg.className = 'msg ok'; msg.textContent = '保存成功';
+    resetGameForm();
+    await loadGamesAdmin();
+  } else {
+    msg.className = 'msg error'; msg.textContent = (data && data.error) || '保存失败';
+  }
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const name = tab.dataset.tab;
+    document.getElementById('tab-users').style.display = name === 'users' ? '' : 'none';
+    document.getElementById('tab-games').style.display = name === 'games' ? '' : 'none';
+    if (name === 'users') loadUsers(); else loadGamesAdmin();
+  });
+});
+
+document.getElementById('admin-logout').addEventListener('click', async () => {
+  await api('/api/auth/logout', { method: 'POST' });
+  location.href = '/';
+});
+
+(async function () {
+  currentUser = await getMe();
+  if (!currentUser || currentUser.role !== 'admin') {
+    document.getElementById('deny').style.display = '';
+    if (currentUser) document.getElementById('deny-msg').textContent = '当前账号不是管理员，无法访问管理后台。';
+    return;
+  }
+  document.getElementById('admin-main').style.display = '';
+  await loadUsers();
+  await loadGamesAdmin();
+})();
+</script>
+</body>
+</html>
