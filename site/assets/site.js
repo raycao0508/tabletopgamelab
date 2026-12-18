@@ -1,6 +1,7 @@
 // 公共前端脚本：API 封装、导航栏、工具函数
 // 站点可在 GitHub Pages 子路径下运行，所有页面链接都使用相对路径。
 const API_BASE = (typeof window !== 'undefined' && window.TGL_API_BASE) ? String(window.TGL_API_BASE).replace(/\/+$/, '') : '';
+const IS_GITHUB_PAGES = (typeof location !== 'undefined') && /\.github\.io$/i.test(location.hostname);
 
 function getToken() {
   try { return localStorage.getItem('tgl_token') || ''; } catch (e) { return ''; }
@@ -13,6 +14,9 @@ function clearToken() {
 }
 
 async function api(path, opts = {}) {
+  if (!API_BASE && IS_GITHUB_PAGES) {
+    return { res: { ok: false, status: 0 }, data: { error: '账号系统后端尚未配置（GitHub Pages 只能托管静态页面）' } };
+  }
   const headers = Object.assign(
     opts.body ? { 'Content-Type': 'application/json' } : {},
     opts.headers || {}
