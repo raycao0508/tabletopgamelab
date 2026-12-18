@@ -128,10 +128,10 @@ export async function getUser(request, env) {
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
   const row = await env.DB.prepare(
-    'SELECT u.id, u.username, u.role, u.disabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?'
+    'SELECT u.id, u.username, u.email, u.role, u.disabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?'
   ).bind(tokenHash, Date.now()).first();
   if (!row || row.disabled) return null;
-  return { id: row.id, username: row.username, role: row.role };
+  return { id: row.id, username: row.username, email: row.email || '', role: row.role };
 }
 
 export async function requireUser(request, env) {
@@ -148,9 +148,16 @@ export async function requireAdmin(request, env) {
 }
 
 const USERNAME_RE = /^[A-Za-z0-9_\u4e00-\u9fa5]{3,24}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateUsername(username) {
   return typeof username === 'string' && USERNAME_RE.test(username);
+}
+
+export function validateEmail(email) {
+  if (typeof email !== 'string') return false;
+  const e = email.trim();
+  return e.length >= 5 && e.length <= 254 && EMAIL_RE.test(e);
 }
 
 export function validatePassword(password) {

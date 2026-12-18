@@ -38,6 +38,7 @@
         </div>
         <div class="profile-grid">
           <div class="stat"><div class="k">用户名</div><div class="v" id="p-username">—</div></div>
+          <div class="stat"><div class="k">邮箱</div><div class="v" id="p-email">—</div></div>
           <div class="stat"><div class="k">身份</div><div class="v" id="p-role">—</div></div>
           <div class="stat"><div class="k">用户 ID</div><div class="v" id="p-id">—</div></div>
         </div>
@@ -83,6 +84,7 @@
   document.getElementById('account-panel').style.display = '';
   document.getElementById('welcome').textContent = '你好，' + user.username;
   document.getElementById('p-username').textContent = user.username;
+  document.getElementById('p-email').textContent = user.email || '未绑定';
   document.getElementById('p-role').textContent = user.role === 'admin' ? '管理员' : '普通成员';
   document.getElementById('p-id').textContent = '#' + user.id;
   if (user.role === 'admin') document.getElementById('admin-link-wrap').style.display = '';

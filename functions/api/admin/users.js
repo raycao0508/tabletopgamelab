@@ -1,11 +1,11 @@
-import { json, requireAdmin, hashPassword, validatePassword } from '../../_lib/auth.js';
+import { json, requireAdmin, hashPassword, validatePassword, validateEmail } from '../../_lib/auth.js';
 
 export async function onRequestGet({ request, env }) {
   const { res } = await requireAdmin(request, env);
   if (res) return res;
   try {
     const { results } = await env.DB.prepare(
-      'SELECT id, username, role, disabled, created_at, last_login_at FROM users ORDER BY id ASC'
+      'SELECT id, username, email, role, disabled, created_at, last_login_at FROM users ORDER BY id ASC'
     ).all();
     return json({ users: results || [] });
   } catch (e) {
@@ -77,6 +77,15 @@ export async function onRequestPost({ request, env }) {
       const hash = await hashPassword(password);
       await env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(hash, targetId).run();
       await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run();
+      return json({ ok: true });
+    }
+
+    if (action === 'set-email') {
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!validateEmail(email)) return json({ error: '请输入正确的邮箱地址' }, 400);
+      const exists = await env.DB.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').bind(email, targetId).first();
+      if (exists) return json({ error: '该邮箱已被其他账号绑定' }, 409);
+      await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(email, targetId).run();
       return json({ ok: true });
     }
 

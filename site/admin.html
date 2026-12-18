@@ -50,7 +50,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>ID</th><th>用户名</th><th>身份</th><th>状态</th><th>注册时间</th><th>最近登录</th><th>操作</th></tr>
+              <tr><th>ID</th><th>用户名</th><th>邮箱</th><th>身份</th><th>状态</th><th>注册时间</th><th>最近登录</th><th>操作</th></tr>
             </thead>
             <tbody id="user-rows"></tbody>
           </table>
@@ -123,6 +123,7 @@ async function loadUsers() {
     return `<tr>
       <td>#${u.id}</td>
       <td><b>${esc(u.username)}</b>${isSelf ? ' <span class="badge">我</span>' : ''}</td>
+      <td>${u.email ? esc(u.email) : '<span style="color:var(--muted);">未绑定</span>'}</td>
       <td><span class="tag ${u.role === 'admin' ? 'admin' : 'user'}">${u.role === 'admin' ? '管理员' : '成员'}</span></td>
       <td><span class="tag ${u.disabled ? 'off' : 'on'}">${u.disabled ? '已禁用' : '正常'}</span></td>
       <td>${esc(fmtTime(u.created_at))}</td>
@@ -134,9 +135,10 @@ async function loadUsers() {
           <button class="btn ghost sm" data-act="reset-password" data-id="${u.id}" data-name="${esc(u.username)}">重置密码</button>
           <button class="btn danger sm" data-act="delete" data-id="${u.id}" data-name="${esc(u.username)}">删除</button>
         `}
+        <button class="btn ghost sm" data-act="set-email" data-id="${u.id}" data-email="${esc(u.email || '')}" data-name="${esc(u.username)}">改邮箱</button>
       </div></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">暂无用户</td></tr>';
+  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">暂无用户</td></tr>';
 }
 
 async function userAction(action, id, extra = {}) {
@@ -173,6 +175,10 @@ document.getElementById('user-rows').addEventListener('click', async (e) => {
     if (pwd == null) return;
     if (pwd.length < 6) { alert('密码至少 6 位'); return; }
     await userAction('reset-password', id, { password: pwd });
+  } else if (act === 'set-email') {
+    const email = prompt('为 ' + (btn.dataset.name || '该用户') + ' 设置邮箱：', btn.dataset.email || '');
+    if (email == null) return;
+    await userAction('set-email', id, { email: email.trim() });
   } else if (act === 'delete') {
     if (confirm('确定永久删除用户 ' + (btn.dataset.name || '') + ' 吗？此操作不可恢复。')) {
       await userAction('delete', id);
