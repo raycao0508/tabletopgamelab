@@ -5,4 +5,4 @@ pages_build_output_dir = "site"
 [[d1_databases]]
 binding = "DB"
 database_name = "tabletopgamelab-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "7bdf86ad-00d5-46d0-98bb-4776a4892924"

@@ -42,8 +42,9 @@ async function pbkdf2(password, salt, iterations) {
 
 export async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const hash = await pbkdf2(password, salt, 120000);
-  return `pbkdf2$120000$${b64(salt)}$${b64(hash)}`;
+  // Cloudflare Workers 生产环境限制 PBKDF2 迭代次数 ≤ 100000
+  const hash = await pbkdf2(password, salt, 100000);
+  return `pbkdf2$100000$${b64(salt)}$${b64(hash)}`;
 }
 
 export async function verifyPassword(password, stored) {
