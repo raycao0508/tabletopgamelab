@@ -79,7 +79,7 @@
   "管理后台": "Admin",
   "请先登录": "Please log in",
   "未知操作": "Unknown action",
-  "桌游实验室": "Board Game Lab",
+  "桌游实验室": "Tabletop Game Lab",
   "注册并登录": "Sign up & log in",
   "已有账号？": "Already have an account?",
   "用户 ID": "User ID",
