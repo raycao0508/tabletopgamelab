@@ -44,8 +44,17 @@
   #stage{position:relative; overflow:hidden; display:flex; flex-direction:column; min-width:0;}
 
   /* ===== menu ===== */
-  #menu{position:fixed; inset:0; z-index:40; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px;
+  #menu{position:fixed; inset:0; z-index:40; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; overflow-y:auto;
     background:linear-gradient(180deg, #fbfcfd 0%, #eef1f6 55%, #e3e8f0 100%);}
+  #menu .menu-layout{display:flex; align-items:center; justify-content:center; gap:34px; width:100%; max-width:1040px; margin:auto; flex-wrap:wrap;}
+  #menu .menu-main{display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center;}
+  #menu .menu-cover{flex:0 0 auto;}
+  #menu .menu-cover img{width:min(240px,64vw); max-height:60vh; height:auto; border-radius:16px; box-shadow:0 14px 38px rgba(20,40,80,.24); display:block;}
+  @media (max-width:860px){
+    #menu .menu-layout{flex-direction:column; gap:16px;}
+    #menu .menu-cover{order:-1;}
+    #menu .menu-cover img{width:min(170px,44vw); max-height:30vh;}
+  }
   #menu .logo{font-size:60px; letter-spacing:2px; font-weight:900; margin:0;
     background:linear-gradient(180deg,#b8862e,#8a5a1e); -webkit-background-clip:text; background-clip:text; color:transparent;}
   #menu .logo .flip{display:inline-block; transform:scaleX(-1);}
@@ -350,15 +359,20 @@
 
   <div id="stage">
     <div id="menu" class="screen">
-      <h1 class="logo">FL<span class="flip">I</span>P&nbsp;7 <span style="font-size:.55em; letter-spacing:6px;">清澜版</span></h1>
-      <p class="sub">Push Your Luck · 推运气卡牌 · 率先达到 200 分</p>
-      <button class="menu-btn primary" id="btn-vs-ai">🃏 对战 AI</button>
-      <button class="menu-btn" id="btn-online">🌐 联机对战</button>
-      <button class="menu-btn ghost" id="btn-venue">🏫 场地牌</button>
-      <button class="menu-btn ghost" id="btn-rules">📖 游戏规则</button>
-      <button class="menu-btn ghost" id="btn-fx">🎆 特效预览</button>
+      <div class="menu-layout">
+        <div class="menu-main">
+          <h1 class="logo">FL<span class="flip">I</span>P&nbsp;7 <span style="font-size:.55em; letter-spacing:6px;">清澜版</span></h1>
+          <p class="sub">Push Your Luck · 推运气卡牌 · 率先达到 200 分</p>
+          <button class="menu-btn primary" id="btn-vs-ai">🃏 对战 AI</button>
+          <button class="menu-btn" id="btn-online">🌐 联机对战</button>
+          <button class="menu-btn ghost" id="btn-venue">🏫 场地牌</button>
+          <button class="menu-btn ghost" id="btn-rules">📖 游戏规则</button>
+          <button class="menu-btn ghost" id="btn-fx">🎆 特效预览</button>
       <a class="menu-btn ghost" href="../../" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">← 返回桌游实验室</a>
-      <div class="badge-note">联机对战基于 MQTT 公共代理（免后端、更稳定），需联网并交换房间号；支持 2–4 人。</div>
+          <div class="badge-note">联机对战基于 MQTT 公共代理（免后端、更稳定），需联网并交换房间号；支持 2–4 人。</div>
+        </div>
+        <div class="menu-cover"><img src="cover.jpg" alt="Flip 7 cover"></div>
+      </div>
     </div>
 
     <div id="lobby" class="screen hidden">
