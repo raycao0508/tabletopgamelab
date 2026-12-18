@@ -67,7 +67,7 @@ async function initNav() {
   const user = await getMe();
   if (user) {
     el.innerHTML =
-      `<span class="user-chip">${esc(user.username)}</span>` +
+      `<span class="user-chip" data-no-i18n>${esc(user.username)}</span>` +
       (user.role === 'admin' ? ` <a href="admin.html">管理后台</a>` : '') +
       ` <a href="account.html">我的账号</a>` +
       ` <a href="#" id="nav-logout">退出</a>`;
@@ -82,7 +82,7 @@ async function initNav() {
 function fmtTime(ms) {
   if (!ms) return '—';
   try {
-    return new Date(Number(ms)).toLocaleString('zh-CN', { hour12: false });
+    return new Date(Number(ms)).toLocaleString((window.TGL_LANG === 'en' ? 'en-US' : 'zh-CN'), { hour12: false });
   } catch (e) {
     return '—';
   }

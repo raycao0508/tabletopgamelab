@@ -46,6 +46,8 @@ a:hover{text-decoration:underline;}
 .site-nav a:hover{background:#eef2f8;text-decoration:none;color:var(--navy);}
 .site-nav a.nav-btn{background:var(--navy);color:#fff;padding:7px 14px;}
 .site-nav a.nav-btn:hover{background:var(--navy-deep);}
+.site-nav .lang-btn{margin-left:4px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;}
+.site-nav .lang-btn:hover{background:#eef2f8;}
 .site-nav .sep{width:1px;height:18px;background:var(--line);}
 .site-nav .user-chip{color:var(--navy);font-weight:800;}
 

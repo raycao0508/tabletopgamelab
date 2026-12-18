@@ -57,6 +57,7 @@
   .menu-btn.primary{background:linear-gradient(180deg,var(--gold),#8a5a1e); color:#fff;}
   .menu-btn.ghost{background:#fff; border:1px solid var(--line); color:var(--text);}
   .badge-note{font-size:12px; color:var(--muted); margin-top:26px; max-width:520px; line-height:1.6;}
+  .lang-toggle{position:fixed; top:12px; right:14px; z-index:45; padding:7px 12px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--text); font-weight:800; font-size:13px; box-shadow:0 3px 10px rgba(20,40,80,.12); cursor:pointer;}
 
   /* ===== lobby ===== */
   #lobby{position:fixed; inset:0; z-index:41; align-items:center; justify-content:flex-start; gap:16px; padding:40px 20px; text-align:center; background:rgba(251,252,253,.97); overflow-y:auto;}
@@ -602,6 +603,7 @@
 
 </div>
 
+<button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n>EN</button>
 <script>
 "use strict";
 /* =====================================================================
@@ -2444,6 +2446,467 @@
     window.addEventListener('beforeunload', () => { if (mqttClient) { try { mqttClient.end(true); } catch (e) {} } });
   }
 
+  /* === TGL_I18N_START === */
+  (function () {
+    if (typeof document === 'undefined' || !document.createTreeWalker) return;
+    var lang = 'zh';
+    try { lang = localStorage.getItem('tgl_lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
+    var DICT = {
+  "你": "You",
+  "撞": "BUST",
+  "人数": "Players",
+  "场地": "Venue",
+  "加入": "Join",
+  "忽略": "Ignore",
+  "目标": "Target",
+  "冻结": "Freeze",
+  "轮流": "Take turns",
+  "翻牌": "Flip",
+  "爆牌": "Bust",
+  "停留": "Stay",
+  "关闭": "Close",
+  "和园": "Heyuan",
+  "选择": "Select",
+  "玩家": "Player ",
+  "发牌": "Deal",
+  "连翻": "Flip",
+  " 分": " pts",
+  "第 ": "Round ",
+  "数字": "Number",
+  "翻倍": "Double",
+  "减半": "Half",
+  "加分": "Bonus",
+  "已满": "Full",
+  "清澜版": "Qinglan Edition",
+  "2 人": "2 players",
+  "3 人": "3 players",
+  "4 人": "4 players",
+  "无场地": "No venue",
+  "房间号": "Room code",
+  "功能牌": "Action cards",
+  "翻三张": "Flip Three",
+  "修正牌": "Modifier cards",
+  "翻转7": "Flip 7",
+  "知道了": "Got it",
+  "数字 ": "Number ",
+  "启超楼": "Qichao Building",
+  "国维楼": "Guowei Building",
+  "元任楼": "Yuanren Building",
+  "寅恪楼": "Yinke Building",
+  "效果：": "Effect: ",
+  "已选择": "Selected",
+  " 分。": " pts.",
+  "爆牌率": "Bust chance",
+  "行动中": "Acting",
+  "已爆牌": "Busted",
+  "本轮 ": "This round ",
+  " 分 ": " pts ",
+  "平局！": "Tie!",
+  "游戏中": "In game",
+  "已结束": "Ended",
+  "等待中": "Waiting",
+  "房间 ": "Room ",
+  " 人，": " players, ",
+  "错误：": "Error: ",
+  "随机场地": "Random venue",
+  "固定场地": "Fixed venue",
+  "创建房间": "Create room",
+  "加入房间": "Join room",
+  "牌堆剩余": "Deck left",
+  "✋ 停留": "✋ Stay",
+  "游戏日志": "Game log",
+  "选择目标": "Choose target",
+  "卷土重来": "Second Chance",
+  "回合流程": "Turn order",
+  "不同数字": "different numbers",
+  "❄ 冻结": "❄ Freeze",
+  "返回菜单": "Back to menu",
+  "【冻结】": "[Freeze]",
+  " 条命。": " lives.",
+  " 被冻结": " is frozen",
+  "} 以 ": "} wins with ",
+  "（自己）": " (you)",
+  " 行动中": " to act",
+  "尚未翻牌": "No cards yet",
+  " 获胜！": " wins!",
+  "当前房间": "Current room",
+  "重新加入": "Rejoin",
+  "一键加入": "Join",
+  " 人暂离": " away",
+  "🍜 和园": "🍜 Heyuan",
+  "复制房间号": "Copy room code",
+  "🂠 翻牌": "🂠 Flip",
+  "翻转 7！": "Flip 7!",
+  "计分与胜负": "Scoring & winning",
+  "200 分": "200 pts",
+  "×2 翻倍": "×2 Double",
+  "💥 爆牌": "💥 Bust",
+  "【翻三张】": "[Flip Three]",
+  "🔮 押 ": "🔮 Declare ",
+  "，又抽到 ": ", then drew ",
+  "—— 第 ": "— Round ",
+  " 轮开始（": " begins (",
+  "发牌给 {": "Deal to {",
+  "} 押中 ": "} hit ",
+  "牌堆已空。": "The deck is empty.",
+  "} 对 {": "} hit {",
+  "} 让 {": "} made {",
+  " 条命）。": " lives).",
+  "），总分 ": "), total ",
+  " 分获胜！": " pts!",
+  " 抽到了 ": " drew ",
+  "你的爆牌率": "Your bust chance",
+  " 轮 · ": " · ",
+  " 轮已结束": " ended",
+  " 人 · ": " players · ",
+  "连接错误：": "Connection error: ",
+  "正在连接…": "Connecting…",
+  "🏫 场地牌": "🏫 Venue cards",
+  "🏫 启超楼": "🏫 Qichao Building",
+  "📚 元任楼": "📚 Yuanren Building",
+  "🔬 寅恪楼": "🔬 Yinke Building",
+  "重新加入房间": "Rejoin room",
+  "← 返回菜单": "← Back to menu",
+  "🔮 押数字": "🔮 Declare",
+  "💥 爆牌！": "💥 Bust!",
+  " 直接加分，": " add points directly,",
+  "÷2（减半）": "÷2 (half)",
+  "【卷土重来】": "[Second Chance]",
+  "🎯 爽点：": "🎯 Thrill: ",
+  " 已有一张 ": " already has a ",
+  " → 爆牌！": " → Bust!",
+  "×2 翻倍！": "×2 Double!",
+  "本局场地牌：": "Venue card: ",
+  " 先手）——": " goes first) —",
+  "⚽ 带伤上场": "⚽ Playing through injury",
+  "} 本轮 +": "} this round +",
+  " 分（手牌 ": " pts (hand ",
+  "游戏结束：{": "Game over: {",
+  " 分，平局！": " pts, it's a tie!",
+  " · 已押 ": " · Declared ",
+  "创建房间中…": "Creating room…",
+  "请输入房间号": "Enter a room code",
+  "玩家已加入 ": "Player joined ",
+  "已加入房间 ": "Joined room ",
+  "，等待房主…": ", waiting for host…",
+  "已回到原房间": "Rejoined the room",
+  "已复制房间号": "Room code copied",
+  "🌐 联机对战": "🌐 Online",
+  "📖 游戏规则": "📖 Rules",
+  "🎆 特效预览": "🎆 FX Preview",
+  "🏛️ 国维楼": "🏛️ Guowei Building",
+  "📋 房间列表": "📋 Rooms",
+  "正在扫描房间…": "Scanning rooms…",
+  "本轮得 0 分": "0 pts this round",
+  " 有 1 张、": " 1 copy,",
+  "：凑齐 7 张": ": collect 7",
+  "❤️ 卷土重来": "❤️ Second Chance",
+  "马约翰体育中心": "John Ma Sports Center",
+  "} 押下数字 ": "} declared ",
+  "🂠×3 连翻": "🂠×3 Flip",
+  "🔮 押中！+": "🔮 Hit! +",
+  "} 获得数字 ": "} drew number ",
+  "} 连翻 → ": "} flips → ",
+  "🔄 再来一局": "🔄 Play again",
+  "加载联机组件…": "Loading online module…",
+  "房主已关闭房间": "The host closed the room",
+  "🃏 对战 AI": "🃏 Play vs AI",
+  "数字牌 0–12": "Number cards 0–12",
+  " 有 2 张……": " 2 copies…",
+  "（各 3 张）：": " (3 each): ",
+  " 抵消一次爆牌。": " cancel one bust.",
+  "（各 1 张）：": " (1 each): ",
+  " 翻倍本轮得分。": " double this round's score.",
+  "当至少一人达到 ": "When at least one player reaches ",
+  "🏫 场地牌查看": "🏫 View venue cards",
+  "🂠×3 翻三张": "🂠×3 Flip Three",
+  "🔮 押一个数字": "🔮 Declare a number",
+  "🏫 建筑背景：": "🏫 Background: ",
+  "💡 设计理念：": "💡 Concept: ",
+  "❤️ 卷土重来！": "❤️ Second Chance!",
+  "第一境·独上高楼": "Stage 1 · Alone on the tower",
+  "第二境·衣带渐宽": "Stage 2 · Growing thin",
+  "} 获得修正牌 ": "} got modifier ",
+  "👉 轮到你行动": "👉 Your turn",
+  "最终比分 —— ": "Final score — ",
+  "无法加载联机组件": "Could not load online module",
+  "房间号格式不正确": "Invalid room code",
+  "⚽ 马约翰体育中心": "⚽ John Ma Sports Center",
+  "🂠 翻牌（数字）": "🂠 Flip (number)",
+  "无场地（标准规则）": "No venue (standard rules)",
+  "} 抽到重复数字 ": "} drew a duplicate ",
+  "} 连翻 3 张！": "} flips 3 cards!",
+  "❤️ 卷土重来 ×": "❤️ Second Chance ×",
+  "⏳ 等待其他玩家…": "⏳ Waiting for other players…",
+  "房间已满，无法加入": "Room is full",
+  "🔄 有未结束的房间": "🔄 Unfinished room",
+  "牌堆（共 94 张）": "Deck (94 cards)",
+  " 强制一名玩家停留；": " force a player to stay; ",
+  "每轮开始，从先手开始": "Each round, starting with the first player",
+  "：锁定当前手牌分数。": ": lock in your current points.",
+  "🏆 翻转7（炫酷）": "🏆 Flip 7 (epic)",
+  "🛡️ 卷土重来救场": "🛡️ Second Chance save",
+  "🏆 翻转7！+15": "🏆 Flip 7! +15",
+  "，视为 13 分（+": ", counts as 13 (+",
+  "} 选择停留，锁定 ": "} stays and locks ",
+  "🍜 共进午餐 +5": "🍜 Lunch +5",
+  "（功能牌，稍后结算）": " (action card, resolved later)",
+  "游戏结束：多人同为 ": "Game over: multiple players tied at ",
+  "🤖 AI 思考中…": "🤖 AI is thinking…",
+  "等待玩家加入… 0/": "Waiting for players… 0/",
+  "全员到齐，开始对局！": "All players ready. Starting!",
+  "} 第一境生效：数字 ": "} Stage 1: number ",
+  " + 翻转7奖励 15": " + Flip 7 bonus 15",
+  "已连接，等待房主确认…": "Connected, waiting for host…",
+  "复制失败，请手动记录：": "Copy failed, please note it: ",
+  "时游戏结束，分高者获胜。": " ends the game; highest score wins.",
+  "🏫 场地牌 · 清澜版": "🏫 Venue cards · Qinglan Edition",
+  "第三境·蓦然回首 +15": "Stage 3 · Turn and look +15",
+  "（不计入爆牌/翻转7）。": " (doesn't count toward bust / Flip 7).",
+  "，爆牌！本轮得 0 分。": ", bust! 0 pts this round.",
+  "暂无其他房间，创建一个吧": "No other rooms yet — create one",
+  "} 离开房间，自动停留。": "} left the room and was auto-stayed.",
+  "创建房间（房主 · 先手）": "Create room (host goes first)",
+  " 再翻倍；爆牌记 0 分。": " then doubled; bust scores 0.",
+  "（停牌时视为 13 分）。": " (counts as 13 when staying).",
+  "牌堆已用尽，弃牌重新洗入。": "Deck exhausted — discards reshuffled.",
+  "🔮 押中！视为 13 分": "🔮 Hit! Counts as 13",
+  "）仍在进行，是否重新加入？": ") is still in progress. Rejoin?",
+  " 强制一名玩家连翻 3 张；": " force a player to flip 3 cards; ",
+  "点击按钮预览游戏中的各种特效": "Preview the game's effects",
+  "} 停牌并邀请大家共进午餐（": "} stays and invites everyone to lunch (",
+  "} 获得【卷土重来】（当前 ": "} got [Second Chance] (now ",
+  "无法加载联机组件，请检查网络": "Could not load online module, check your network",
+  " 有 12 张，另有 1 张 ": " 12 copies, plus 1 ",
+  "，使用【卷土重来】救回！剩余 ": ", used [Second Chance] to survive! Remaining ",
+  " 人一起停牌），自己 +5 分！": " joined for lunch), +5 pts for you!",
+  "} 第二境生效：效果牌生效两次！": "} Stage 2: action card triggers twice!",
+  "} 使用【冻结】，其被强制停留。": "} used [Freeze], forcing them to stay.",
+  "} 本轮爆牌，得 0 分，总分 ": "} busted this round, 0 pts, total ",
+  "：数字牌若与面前已有数字重复 → ": ": if a number matches one you already hold → ",
+  "，立即 +15 分并强制结束本轮。": ", immediately +15 pts and ends the round.",
+  "+15 分 · 集齐 7 张不同数字": "+15 pts · 7 different numbers",
+  "📖 Flip 7 · 清澜版 规则": "📖 Flip 7 · Qinglan Edition Rules",
+  " 视为修正牌（不计入爆牌/翻转7）。": " counts as a modifier (not toward bust / Flip 7).",
+  "，请选择目标（仅限仍在场上的玩家）：": ", choose a target (active players only):",
+  "定义权——押中一个数字，改写它的意义。": "Definition — declare a number and rewrite its meaning.",
+  "未找到该房间或房主未响应，请检查房间号": "Room not found or host not responding — check the code",
+  "，本轮 0 分；功能牌立即选择目标触发。": ", 0 pts this round; action cards trigger immediately.",
+  "本轮得分 = 数字和 + 修正牌，持有 ": "Round score = numbers + modifiers; holding ",
+  "房主创建房间并选择人数，其他人输入房间号加入": "Host creates a room and picks the player count; others join with the room code",
+  "各发 1 张牌，然后依次行动（翻牌或停留）。": "Deal 1 card each, then take turns (flip or stay).",
+  "每次翻牌动作强制翻两张牌（爆牌则提前结束）。": "Each flip action forces two cards (bust ends it early).",
+  "每轮开始时，所有玩家都获得一次「卷土重来」。": "At the start of each round, every player gets one «Second Chance».",
+  "少年强则国强——少年跌倒之后，下一次必须更强。": "A stronger youth makes a stronger nation — after a fall, you must come back stronger.",
+  "} 进入第三境·蓦然回首：强制停牌 +15 分！": "} enters Stage 3 · Turn and look: forced stay, +15 pts!",
+  "} 进入第二境·衣带渐宽：下一张效果牌生效两次。": "} enters Stage 2 · Growing thin: next action card triggers twice.",
+  "（共 79 张）：每个数字的张数等于其数值 —— ": " (79 cards total): each number has as many copies as its value — ",
+  "} 进入第一境·独上高楼：下一张数字牌视为修正牌。": "} enters Stage 1 · Alone on the tower: next number card counts as a modifier.",
+  "双倍节奏、双倍刺激：一次翻两张，翻得更多、爆得更快。": "Double pace, double thrill: flip two at once — more cards, faster busts.",
+  "独立之精神——信息就是力量，看清爆牌概率，自由决策。": "Independent spirit — information is power: see the bust chance and decide freely.",
+  "三境界——分数把你推到高处时，世界依次给你三次规则质变。": "Three stages — as your score climbs, the rules transform three times.",
+  "停牌后邀请其他未爆/未停玩家一起停牌，自己本轮 +5 分。": "After staying, invite all active players to stay too; +5 pts for yourself.",
+  "选择一张场地牌，本局将启用它的全局规则（每局仅一张）。当前：": "Choose one venue card whose global rule applies this game (one per game). Current: ",
+  "带伤也要完成比赛——每轮都有一张“卷土重来”，让你肆意奔驰。": "Play through injury — every round gives you a «Second Chance» to keep going.",
+  "人人都有一次免爆护身，想怎么翻就怎么翻——爆牌前的一往无前。": "Everyone gets one safety net — flip as you please, fearless until you bust.",
+  "算牌的快感：红色越深，越知道该不该再翻一张——把命运握在自己手里。": "The joy of counting: the redder the warning, the better you know whether to flip again — hold your fate in your hands.",
+  "} 集齐 7 张不同数字，翻转7！额外 +15 分，本轮强制结束！": "} collected 7 different numbers — Flip 7! +15 pts and the round ends!",
+  "Push Your Luck · 推运气卡牌 · 率先达到 200 分": "Push Your Luck · A card game of nerve · First to 200 pts",
+  "邀请别人一起吃饭——谁先停牌谁有小收益，但停牌也可能让别人继续翻牌超过你。": "Invite others to lunch — whoever stays first gets a small bonus, but others may keep flipping and overtake you.",
+  "博弈：先停牌白拿 +5，但会“拽停”别人、也可能被人反超——停与不停的取舍。": "A gamble: stay first for +5, but you pull everyone else to a stop — and someone might still overtake you.",
+  "清澜山师生餐厅，自助模式，共三层多条餐线。停牌就是“落座开席”，先落座者有请。": "Qinglan's student-teacher cafeteria, buffet-style with three floors and multiple counters. Staying means 'taking a seat' — first to sit gets the treat.",
+  "元任楼 · 定义权：押一个数字（0–12），停牌时若押中，该数字视为 13 分。": "Yuanren Building · Definition: declare a number (0–12); if you hit it and stay, it counts as 13.",
+  "押中后那张牌变成闪闪发亮的 13，且永远不爆——押对的瞬间拥有“改写现实”的快感。": "The declared number becomes a glowing 13 that never busts — the thrill of rewriting reality.",
+  "清澜山接待/科技/艺术/高研中心，取名自陈寅恪。先生提倡“独立之精神，自由之思想”。": "Qinglan reception/technology/arts/research center, named after Chen Yinke, who championed 'independent spirit, free thought'.",
+  "清澜山室内体育馆，取名自清华体育教授马约翰。“无体育，不清华”“为祖国健康工作五十年”。": "Qinglan indoor gym, named after Tsinghua sports professor John Ma: 'No sports, no Tsinghua' — 'Work healthy for the motherland for 50 years'.",
+  "联机对战基于 MQTT 公共代理（免后端、更稳定），需联网并交换房间号；支持 2–4 人。": "Online play uses a public MQTT broker (no backend, more stable). You need internet and a room code; 2–4 players.",
+  "每个分数节点都是一次“规则突变”，20 免爆、50 双倍效果、100 强制收割，层层递进。": "Every score milestone mutates the rules: 20 = no bust, 50 = double effect, 100 = forced harvest — each stronger.",
+  "清澜山图书馆，取名自赵元任——“中国现代语言学之父”。语言学的核心权力不是说话，而是“定义”。": "Qinglan Library, named after Zhao Yuanren, 'father of modern Chinese linguistics'. The power of language is not speaking, but defining.",
+  "清澜山中学部教学楼，取名自王国维。王国维在《人间词话》提出“古今之成大事业者，必经过三种境界”。": "Qinglan middle-school building, named after Wang Guowei, who wrote in Jiehe Cihua that great achievements pass through three stages.",
+  "推运气卡牌游戏：翻牌集点，重复即爆；集齐 7 张不同数字立即 +15 分。率先达到 200 分者胜。": "Push-your-luck card game: flip to collect points; duplicates bust you. Collect 7 different numbers for +15 pts. First to 200 wins.",
+  "所有玩家都能看到下一张牌的爆牌几率（自己已有数字牌的剩余张数 ÷ 牌堆剩余张数），几率越高颜色越红。": "All players can see the bust chance of their next card (remaining copies of numbers they hold ÷ cards left in deck); the higher the chance, the redder it looks.",
+  "每轮可押一个数字（0–12）；押中的牌本轮不会触发爆牌，且都视为 13 分（多个 13 也不会爆牌）。": "Each round you may declare one number (0–12); matching cards can't bust and count as 13 (multiple 13s won't bust).",
+  "清澜山小学部教学楼，取名自清华国学四大导师之一梁启超。梁启超名言“少年智则国智，少年强则国强”，寓意少儿当自强。": "Qinglan primary-school building, named after Liang Qichao, one of Tsinghua's four great scholars: 'If the youth are wise, the nation is wise; if the youth are strong, the nation is strong.'",
+  "本轮分数达到 20/50/100 依次触发：20 下一张数字牌视为修正牌；50 下一张效果牌生效两次；100 强制停牌 +15 分（7连翻照常结算）。": "Round score milestones: 20 → next number counts as a modifier; 50 → next action card triggers twice; 100 → forced stay +15 pts (Flip 7 still applies).",
+  "详情": "Details",
+  "：": ": ",
+  " 以 ": " wins with ",
+  "发牌给 ": "Deal to ",
+  " 押中 ": " hit ",
+  " 对 {": " hit {",
+  "} 对 ": "} hit ",
+  " 对 ": " hit ",
+  " 让 {": " made {",
+  "} 让 ": "} made ",
+  " 让 ": " made ",
+  " 本轮 +": " this round +",
+  "游戏结束：": "Game over: ",
+  " 押下数字 ": " declared ",
+  " 获得数字 ": " drew number ",
+  " 连翻 → ": " flips → ",
+  " 获得修正牌 ": " got modifier ",
+  " 抽到重复数字 ": " drew a duplicate ",
+  " 连翻 3 张！": " flip 3 cards!",
+  " 选择停留，锁定 ": " stay and lock ",
+  " 第一境生效：数字 ": " Stage 1: number ",
+  " 离开房间，自动停留。": " left the room and was auto-stayed.",
+  " 停牌并邀请大家共进午餐（": " stay and invite everyone to lunch (",
+  " 获得【卷土重来】（当前 ": " got [Second Chance] (now ",
+  " 第二境生效：效果牌生效两次！": " Stage 2: action card triggers twice!",
+  " 使用【冻结】，其被强制停留。": " with [Freeze], forcing them to stay.",
+  " 本轮爆牌，得 0 分，总分 ": " busted this round, 0 pts, total ",
+  " 进入第三境·蓦然回首：强制停牌 +15 分！": " enter Stage 3 · Turn and look: forced stay, +15 pts!",
+  " 进入第二境·衣带渐宽：下一张效果牌生效两次。": " enter Stage 2 · Growing thin: next action card triggers twice.",
+  " 进入第一境·独上高楼：下一张数字牌视为修正牌。": " enter Stage 1 · Alone on the tower: next number card counts as a modifier.",
+  " 集齐 7 张不同数字，翻转7！额外 +15 分，本轮强制结束！": " collected 7 different numbers — Flip 7! +15 pts and the round ends!",
+  "。": ".",
+  "，": ", ",
+  "？": "?",
+  "！": "!",
+  "（": " (",
+  "）": ")",
+  "、": ", ",
+  " 停牌后邀请其他未爆/未停玩家一起停牌，自己本轮 +5 分。": "After staying, invite all active players to stay too; +5 pts for yourself.",
+  "← 返回桌游实验室": "← Back to Tabletop Game Lab",
+  "💥 爆牌率": "💥 Bust chance",
+  "💥 你的爆牌率": "💥 Your bust chance"
+};
+    var CJK = /[\u4e00-\u9fff]/;
+    function normEdge(s) {
+      var m = String(s).match(/^([ \t\r\n]*)([\s\S]*?)([ \t\r\n]*)$/);
+      if (!m) return String(s);
+      return m[1].replace(/[ \t\r\n]+/g, ' ') + m[2].replace(/[ \t\r\n]+/g, ' ') + m[3].replace(/[ \t\r\n]+/g, ' ');
+    }
+    var keys = Object.keys(DICT).sort(function (a, b) { return b.length - a.length; });
+    function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    var RE = keys.length ? new RegExp(keys.map(escRe).join('|'), 'g') : null;
+    function translate(raw) {
+      if (lang !== 'en' || !raw || !CJK.test(raw)) return raw;
+      var normalized = normEdge(raw);
+      if (!CJK.test(normalized)) return raw;
+      var out = RE ? normalized.replace(RE, function (m) { return DICT[m]; }) : normalized;
+      if (out === normalized) return raw;
+      return out;
+    }
+    window.TGL_T = translate;
+
+    var textOriginals = new Map();
+    var attrRecords = [];
+    var titleOriginal = document.title;
+
+    function skipText(node) {
+      var p = node.parentElement;
+      if (!p) return true;
+      if (p.tagName === 'SCRIPT' || p.tagName === 'STYLE') return true;
+      if (p.closest && p.closest('[data-no-i18n]')) return true;
+      return false;
+    }
+    function processTextNode(node) {
+      if (!node || node.nodeType !== 3) return;
+      if (skipText(node)) return;
+      if (!textOriginals.has(node)) textOriginals.set(node, node.nodeValue);
+      var orig = textOriginals.get(node);
+      var target = lang === 'en' ? translate(orig) : orig;
+      if (node.nodeValue !== target) node.nodeValue = target;
+    }
+    function processAttr(el, attr) {
+      if (!el || !el.getAttribute) return;
+      if (el.closest && el.closest('[data-no-i18n]')) return;
+      var store = el.__tglAttrOrig;
+      if (!store) {
+        store = {};
+        try { Object.defineProperty(el, '__tglAttrOrig', { value: store, configurable: true }); } catch (e) { return; }
+      }
+      if (!(attr in store)) {
+        store[attr] = el.getAttribute(attr);
+        attrRecords.push({ el: el, attr: attr });
+      }
+      var orig = store[attr];
+      if (orig != null) {
+        var target = lang === 'en' ? translate(orig) : orig;
+        if (el.getAttribute(attr) !== target) el.setAttribute(attr, target);
+      }
+    }
+    function processAttrs(root) {
+      if (!root || root.nodeType !== 1) return;
+      if (root.hasAttribute && root.hasAttribute('placeholder')) processAttr(root, 'placeholder');
+      if (root.hasAttribute && root.hasAttribute('title')) processAttr(root, 'title');
+      if (root.hasAttribute && root.hasAttribute('aria-label')) processAttr(root, 'aria-label');
+      var list = root.querySelectorAll ? root.querySelectorAll('[placeholder],[title],[aria-label]') : [];
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el.hasAttribute('placeholder')) processAttr(el, 'placeholder');
+        if (el.hasAttribute('title')) processAttr(el, 'title');
+        if (el.hasAttribute('aria-label')) processAttr(el, 'aria-label');
+      }
+    }
+    function walk(root) {
+      if (!root) return;
+      if (root.nodeType === 3) { processTextNode(root); return; }
+      if (root.nodeType !== 1) return;
+      processAttrs(root);
+      var walker = document.createTreeWalker(root, 4, {
+        acceptNode: function (node) {
+          if (skipText(node)) return 2;
+          return 1;
+        }
+      });
+      var n;
+      while ((n = walker.nextNode())) processTextNode(n);
+    }
+    function applyAll() {
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      document.title = lang === 'en' ? translate(titleOriginal) : titleOriginal;
+      textOriginals.forEach(function (orig, node) {
+        if (node.isConnected) {
+          var target = lang === 'en' ? translate(orig) : orig;
+          if (node.nodeValue !== target) node.nodeValue = target;
+        }
+      });
+      for (var i = 0; i < attrRecords.length; i++) {
+        var rec = attrRecords[i];
+        if (rec.el.isConnected) {
+          var origAttr = rec.el.__tglAttrOrig ? rec.el.__tglAttrOrig[rec.attr] : null;
+          if (origAttr == null) continue;
+          var target = lang === 'en' ? translate(origAttr) : origAttr;
+          if (rec.el.getAttribute(rec.attr) !== target) rec.el.setAttribute(rec.attr, target);
+        }
+      }
+      walk(document.body);
+    }
+    function updateButton() {
+      var btn = document.getElementById('lang-toggle');
+      if (!btn) return;
+      btn.textContent = lang === 'en' ? '中文' : 'EN';
+      if (btn.__tglBound) return;
+      btn.__tglBound = true;
+      btn.addEventListener('click', function () {
+        lang = lang === 'en' ? 'zh' : 'en';
+        try { localStorage.setItem('tgl_lang', lang); } catch (e) {}
+        applyAll();
+        updateButton();
+      });
+    }
+    window.TGL_GAME_I18N = { translate: translate, getLang: function () { return lang; } };
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = lang === 'en' ? translate(titleOriginal) : titleOriginal;
+    walk(document.body);
+    processAttrs(document.body);
+    updateButton();
+    var MO = window.MutationObserver || window.WebKitMutationObserver;
+    if (MO) {
+      var mo = new MO(function (mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          if (m.type === 'childList') {
+            for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
+          }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  })();
+  /* === TGL_I18N_END === */
   myCid = getPersistentCid();
   bind();
   showScreen('menu');

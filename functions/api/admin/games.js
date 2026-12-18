@@ -5,7 +5,7 @@ export async function onRequestGet({ request, env }) {
   if (res) return res;
   try {
     const { results } = await env.DB.prepare(
-      'SELECT id, slug, title, description, cover, url, online, enabled, sort FROM games ORDER BY sort ASC, id ASC'
+      'SELECT id, slug, title, title_en, description, description_en, cover, url, online, enabled, sort FROM games ORDER BY sort ASC, id ASC'
     ).all();
     return json({ games: results || [] });
   } catch (e) {
@@ -35,8 +35,10 @@ export async function onRequestPost({ request, env }) {
       const id = Number(body.id) || 0;
       const slug = String(body.slug || '').trim().toLowerCase();
       const title = String(body.title || '').trim();
+      const titleEn = String(body.title_en || '').trim();
       const url = String(body.url || '').trim();
       const description = String(body.description || '').trim();
+      const descriptionEn = String(body.description_en || '').trim();
       const cover = String(body.cover || '').trim();
       const online = body.online ? 1 : 0;
       const enabled = body.enabled ? 1 : 0;
@@ -46,12 +48,12 @@ export async function onRequestPost({ request, env }) {
       const now = Date.now();
       if (id) {
         await env.DB.prepare(
-          'UPDATE games SET slug = ?, title = ?, description = ?, cover = ?, url = ?, online = ?, enabled = ?, sort = ?, updated_at = ? WHERE id = ?'
-        ).bind(slug, title, description, cover, url, online, enabled, sort, now, id).run();
+          'UPDATE games SET slug = ?, title = ?, title_en = ?, description = ?, description_en = ?, cover = ?, url = ?, online = ?, enabled = ?, sort = ?, updated_at = ? WHERE id = ?'
+        ).bind(slug, title, titleEn, description, descriptionEn, cover, url, online, enabled, sort, now, id).run();
       } else {
         await env.DB.prepare(
-          'INSERT INTO games (slug, title, description, cover, url, online, enabled, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(slug, title, description, cover, url, online, enabled, sort, now, now).run();
+          'INSERT INTO games (slug, title, title_en, description, description_en, cover, url, online, enabled, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(slug, title, titleEn, description, descriptionEn, cover, url, online, enabled, sort, now, now).run();
       }
       return json({ ok: true });
     }

@@ -15,6 +15,7 @@
       <a href="./#games">桌游列表</a>
       <span class="sep"></span>
       <span id="nav-auth"></span>
+      <button type="button" id="lang-toggle" class="lang-btn" data-no-i18n>EN</button>
     </nav>
   </div>
 </header>
@@ -42,11 +43,13 @@
 <footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
 
 <script src="assets/config.js"></script>
+<script src="assets/i18n.js"></script>
 <script src="assets/site.js"></script>
 <script>
 function renderGames(games) {
   const grid = document.getElementById('games-grid');
   const count = document.getElementById('game-count');
+  const EN = window.TGL_LANG === 'en';
   if (!games.length) {
     grid.innerHTML = '<div class="game-card"><div class="desc">暂时还没有上架的桌游，敬请期待。</div></div>';
     count.textContent = '';
@@ -54,13 +57,15 @@ function renderGames(games) {
   }
   count.textContent = `共 ${games.length} 款`;
   grid.innerHTML = games.map(g => {
+    const title = EN ? (g.title_en || g.title) : g.title;
+    const desc = EN ? (g.description_en || g.description) : (g.description || '');
     const cover = g.cover
-      ? `<img src="${esc(g.cover)}" alt="${esc(g.title)}">`
-      : esc((g.title || '?').replace(/\s.*/, '').slice(0, 3));
+      ? `<img src="${esc(g.cover)}" alt="${esc(title)}">`
+      : esc((title || '?').replace(/\s.*/, '').slice(0, 3));
     return `<a class="game-card" href="${esc(gameHref(g.url))}">
       <div class="game-cover">${cover}</div>
-      <h3>${esc(g.title)}</h3>
-      <div class="desc">${esc(g.description || '')}</div>
+      <h3>${esc(title)}</h3>
+      <div class="desc">${esc(desc)}</div>
       <div class="game-meta">
         <span class="badge ${g.online ? 'online' : 'offline'}">${g.online ? '支持联机对战' : '单人'}</span>
         <span class="play-link">进入游戏 →</span>
@@ -77,7 +82,9 @@ async function loadGames() {
     // 后端不可达时，仍保证 Flip 7 可玩
     renderGames([{
       slug: 'flip7', title: 'Flip 7 · 清澜版',
+      title_en: 'Flip 7 · Qinglan Edition',
       description: '清华国学四大导师 + 清澜校园场地牌的推运气卡牌游戏，支持 2–4 人联机对战。',
+      description_en: 'A push-your-luck card game featuring Tsinghua\'s four great scholars and Qinglan campus venue cards, with 2–4 player online play.',
       url: 'games/flip7/', online: 1,
     }]);
   }

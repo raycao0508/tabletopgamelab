@@ -15,6 +15,7 @@
       <a href="./#games">桌游列表</a>
       <span class="sep"></span>
       <span id="nav-auth"></span>
+      <button type="button" id="lang-toggle" class="lang-btn" data-no-i18n>EN</button>
     </nav>
   </div>
 </header>
@@ -31,14 +32,14 @@
       <div class="panel" style="max-width:640px;margin:0 auto 18px;">
         <div class="admin-head">
           <div>
-            <h2 id="welcome">我的账号</h2>
+            <h2 id="welcome"><span id="welcome-greeting">你好，</span><span id="welcome-name" data-no-i18n></span></h2>
             <p class="sub" style="margin-bottom:0;">桌游实验室成员账号</p>
           </div>
           <button class="btn danger sm" id="logout-btn">退出登录</button>
         </div>
         <div class="profile-grid">
-          <div class="stat"><div class="k">用户名</div><div class="v" id="p-username">—</div></div>
-          <div class="stat"><div class="k">邮箱</div><div class="v" id="p-email">—</div></div>
+          <div class="stat"><div class="k">用户名</div><div class="v" id="p-username" data-no-i18n>—</div></div>
+          <div class="stat"><div class="k">邮箱</div><div class="v" id="p-email" data-no-i18n>—</div></div>
           <div class="stat"><div class="k">身份</div><div class="v" id="p-role">—</div></div>
           <div class="stat"><div class="k">用户 ID</div><div class="v" id="p-id">—</div></div>
         </div>
@@ -73,6 +74,7 @@
 
 <footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
 <script src="assets/config.js"></script>
+<script src="assets/i18n.js"></script>
 <script src="assets/site.js"></script>
 <script>
 (async function () {
@@ -82,7 +84,8 @@
     return;
   }
   document.getElementById('account-panel').style.display = '';
-  document.getElementById('welcome').textContent = '你好，' + user.username;
+  document.getElementById('welcome-greeting').textContent = '你好，';
+  document.getElementById('welcome-name').textContent = user.username;
   document.getElementById('p-username').textContent = user.username;
   document.getElementById('p-email').textContent = user.email || '未绑定';
   document.getElementById('p-role').textContent = user.role === 'admin' ? '管理员' : '普通成员';

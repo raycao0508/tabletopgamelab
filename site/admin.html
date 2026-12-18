@@ -15,6 +15,7 @@
       <a href="./#games">桌游列表</a>
       <span class="sep"></span>
       <span id="nav-auth"></span>
+      <button type="button" id="lang-toggle" class="lang-btn" data-no-i18n>EN</button>
     </nav>
   </div>
 </header>
@@ -75,7 +76,9 @@
             <input type="hidden" id="g-id">
             <div class="field"><label>Slug（唯一标识，小写字母/数字/连字符）</label><input id="g-slug" required placeholder="例如 flip7"></div>
             <div class="field"><label>标题</label><input id="g-title" required placeholder="例如 Flip 7 · 清澜版"></div>
+            <div class="field"><label>英文标题（可选）</label><input id="g-title-en" placeholder="English title"></div>
             <div class="field"><label>简介</label><input id="g-desc" placeholder="一句话介绍"></div>
+            <div class="field"><label>英文简介（可选）</label><input id="g-desc-en" placeholder="English description"></div>
             <div class="field"><label>链接地址</label><input id="g-url" required placeholder="games/flip7/"></div>
             <div class="field"><label>封面图地址（可选）</label><input id="g-cover" placeholder="https://... 或留空"></div>
             <div class="field"><label>排序值（数字越小越靠前）</label><input id="g-sort" type="number" value="10"></div>
@@ -99,9 +102,11 @@
 
 <footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
 <script src="assets/config.js"></script>
+<script src="assets/i18n.js"></script>
 <script src="assets/site.js"></script>
 <script>
 let currentUser = null;
+const T = s => (window.TGL_T ? window.TGL_T(s) : s);
 let usersCache = [];
 let gamesCache = [];
 
@@ -122,8 +127,8 @@ async function loadUsers() {
     const isSelf = currentUser && u.id === currentUser.id;
     return `<tr>
       <td>#${u.id}</td>
-      <td><b>${esc(u.username)}</b>${isSelf ? ' <span class="badge">我</span>' : ''}</td>
-      <td>${u.email ? esc(u.email) : '<span style="color:var(--muted);">未绑定</span>'}</td>
+      <td><b data-no-i18n>${esc(u.username)}</b>${isSelf ? ' <span class="badge">我</span>' : ''}</td>
+      <td>${u.email ? '<span data-no-i18n>' + esc(u.email) + '</span>' : '<span style="color:var(--muted);">未绑定</span>'}</td>
       <td><span class="tag ${u.role === 'admin' ? 'admin' : 'user'}">${u.role === 'admin' ? '管理员' : '成员'}</span></td>
       <td><span class="tag ${u.disabled ? 'off' : 'on'}">${u.disabled ? '已禁用' : '正常'}</span></td>
       <td>${esc(fmtTime(u.created_at))}</td>
@@ -160,27 +165,27 @@ document.getElementById('user-rows').addEventListener('click', async (e) => {
   if (act === 'toggle-disable') {
     const disabled = btn.dataset.disabled === '1';
     if (disabled) { await userAction('set-disabled', id, { disabled: false }); }
-    else if (confirm('确定禁用该账号吗？禁用后该用户将被强制下线。')) {
+    else if (confirm(T('确定禁用该账号吗？禁用后该用户将被强制下线。'))) {
       await userAction('set-disabled', id, { disabled: true });
     }
   } else if (act === 'toggle-role') {
     const isAdmin = btn.dataset.role === 'admin';
-    if (!isAdmin && confirm('确定将该用户设为管理员吗？')) {
+    if (!isAdmin && confirm(T('确定将该用户设为管理员吗？'))) {
       await userAction('set-role', id, { role: 'admin' });
-    } else if (isAdmin && confirm('确定将该管理员降为普通成员吗？')) {
+    } else if (isAdmin && confirm(T('确定将该管理员降为普通成员吗？'))) {
       await userAction('set-role', id, { role: 'user' });
     }
   } else if (act === 'reset-password') {
-    const pwd = prompt('为 ' + (btn.dataset.name || '该用户') + ' 设置新密码（6–72 位）：');
+    const pwd = prompt(T('为 ') + (btn.dataset.name || T('该用户')) + T(' 设置新密码（6–72 位）：'));
     if (pwd == null) return;
-    if (pwd.length < 6) { alert('密码至少 6 位'); return; }
+    if (pwd.length < 6) { alert(T('密码至少 6 位')); return; }
     await userAction('reset-password', id, { password: pwd });
   } else if (act === 'set-email') {
-    const email = prompt('为 ' + (btn.dataset.name || '该用户') + ' 设置邮箱：', btn.dataset.email || '');
+    const email = prompt(T('为 ') + (btn.dataset.name || T('该用户')) + T(' 设置邮箱：'), btn.dataset.email || '');
     if (email == null) return;
     await userAction('set-email', id, { email: email.trim() });
   } else if (act === 'delete') {
-    if (confirm('确定永久删除用户 ' + (btn.dataset.name || '') + ' 吗？此操作不可恢复。')) {
+    if (confirm(T('确定永久删除用户 ') + (btn.dataset.name || '') + T(' 吗？此操作不可恢复。'))) {
       await userAction('delete', id);
     }
   }
@@ -194,7 +199,7 @@ async function loadGamesAdmin() {
   document.getElementById('game-rows').innerHTML = gamesCache.map(g => `<tr>
     <td>${esc(g.sort)}</td>
     <td><code>${esc(g.slug)}</code></td>
-    <td><b>${esc(g.title)}</b></td>
+    <td><b>${esc(window.TGL_LANG === 'en' ? (g.title_en || g.title) : g.title)}</b></td>
     <td><a href="${esc(gameHref(g.url))}" target="_blank">${esc(g.url)}</a></td>
     <td><span class="tag ${g.online ? 'on' : 'user'}">${g.online ? '是' : '否'}</span></td>
     <td><span class="tag ${g.enabled ? 'on' : 'off'}">${g.enabled ? '上架' : '下架'}</span></td>
@@ -215,7 +220,9 @@ document.getElementById('game-rows').addEventListener('click', async (e) => {
     document.getElementById('g-id').value = g.id;
     document.getElementById('g-slug').value = g.slug;
     document.getElementById('g-title').value = g.title;
+    document.getElementById('g-title-en').value = g.title_en || '';
     document.getElementById('g-desc').value = g.description || '';
+    document.getElementById('g-desc-en').value = g.description_en || '';
     document.getElementById('g-url').value = g.url;
     document.getElementById('g-cover').value = g.cover || '';
     document.getElementById('g-sort').value = g.sort;
@@ -224,7 +231,7 @@ document.getElementById('game-rows').addEventListener('click', async (e) => {
     document.getElementById('game-form-title').textContent = '✏️ 编辑桌游：' + g.title;
     document.getElementById('game-form').scrollIntoView({ behavior: 'smooth' });
   } else if (btn.dataset.gact === 'delete') {
-    if (confirm('确定删除桌游「' + (btn.dataset.title || '') + '」吗？')) {
+    if (confirm(T('确定删除桌游「') + (btn.dataset.title || '') + T('」吗？'))) {
       const { res, data } = await api('/api/admin/games', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
       if (res.ok && data && data.ok) { showMsg('已删除', true); await loadGamesAdmin(); }
       else showMsg((data && data.error) || '删除失败', false);
@@ -250,7 +257,9 @@ document.getElementById('game-form').addEventListener('submit', async (e) => {
     id: document.getElementById('g-id').value ? Number(document.getElementById('g-id').value) : 0,
     slug: document.getElementById('g-slug').value.trim(),
     title: document.getElementById('g-title').value.trim(),
+    title_en: document.getElementById('g-title-en').value.trim(),
     description: document.getElementById('g-desc').value.trim(),
+    description_en: document.getElementById('g-desc-en').value.trim(),
     url: document.getElementById('g-url').value.trim(),
     cover: document.getElementById('g-cover').value.trim(),
     sort: Number(document.getElementById('g-sort').value) || 0,
