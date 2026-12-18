@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>管理后台 · Tabletop Game Lab</title>
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
+    <a class="brand" href="./"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
     <nav class="site-nav">
-      <a href="/">首页</a>
-      <a href="/#games">桌游列表</a>
+      <a href="./">首页</a>
+      <a href="./#games">桌游列表</a>
       <span class="sep"></span>
       <span id="nav-auth"></span>
     </nav>
@@ -24,7 +24,7 @@
     <div id="deny" class="panel narrow" style="display:none;">
       <h2>无权访问</h2>
       <p class="sub" id="deny-msg">需要管理员账号登录后才能进入管理后台。</p>
-      <a class="btn block" href="/login.html">去登录</a>
+      <a class="btn block" href="login.html">去登录</a>
     </div>
 
     <div id="admin-main" style="display:none;">
@@ -34,7 +34,7 @@
           <div style="color:var(--muted);font-size:13px;margin-top:4px;">管理社团成员账号与桌游列表</div>
         </div>
         <div style="display:flex;gap:8px;">
-          <a class="btn ghost sm" href="/">返回首页</a>
+          <a class="btn ghost sm" href="./">返回首页</a>
           <button class="btn danger sm" id="admin-logout">退出</button>
         </div>
       </div>
@@ -76,7 +76,7 @@
             <div class="field"><label>Slug（唯一标识，小写字母/数字/连字符）</label><input id="g-slug" required placeholder="例如 flip7"></div>
             <div class="field"><label>标题</label><input id="g-title" required placeholder="例如 Flip 7 · 清澜版"></div>
             <div class="field"><label>简介</label><input id="g-desc" placeholder="一句话介绍"></div>
-            <div class="field"><label>链接地址</label><input id="g-url" required placeholder="/games/flip7/"></div>
+            <div class="field"><label>链接地址</label><input id="g-url" required placeholder="games/flip7/"></div>
             <div class="field"><label>封面图地址（可选）</label><input id="g-cover" placeholder="https://... 或留空"></div>
             <div class="field"><label>排序值（数字越小越靠前）</label><input id="g-sort" type="number" value="10"></div>
             <div class="field" style="display:flex;gap:18px;align-items:center;">
@@ -98,7 +98,8 @@
 </main>
 
 <footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
-<script src="/assets/site.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/site.js"></script>
 <script>
 let currentUser = null;
 let usersCache = [];
@@ -188,7 +189,7 @@ async function loadGamesAdmin() {
     <td>${esc(g.sort)}</td>
     <td><code>${esc(g.slug)}</code></td>
     <td><b>${esc(g.title)}</b></td>
-    <td><a href="${esc(g.url)}" target="_blank">${esc(g.url)}</a></td>
+    <td><a href="${esc(gameHref(g.url))}" target="_blank">${esc(g.url)}</a></td>
     <td><span class="tag ${g.online ? 'on' : 'user'}">${g.online ? '是' : '否'}</span></td>
     <td><span class="tag ${g.enabled ? 'on' : 'off'}">${g.enabled ? '上架' : '下架'}</span></td>
     <td><div class="actions">
@@ -273,7 +274,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 
 document.getElementById('admin-logout').addEventListener('click', async () => {
   await api('/api/auth/logout', { method: 'POST' });
-  location.href = '/';
+  location.href = './';
 });
 
 (async function () {

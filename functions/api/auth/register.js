@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(username, hash, role, now).run();
     const id = result.meta && result.meta.last_row_id;
     const session = await createSession(env, id, request);
-    return json({ ok: true, user: { id, username, role } }, 200, { 'Set-Cookie': session.cookie });
+    return json({ ok: true, user: { id, username, role }, token: session.token }, 200, { 'Set-Cookie': session.cookie });
   } catch (e) {
     return json({ error: '注册失败：' + (e.message || '数据库错误') }, 500);
   }

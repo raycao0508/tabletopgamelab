@@ -38,4 +38,4 @@ CREATE TABLE IF NOT EXISTS games (
 );
 
 INSERT OR IGNORE INTO games (slug, title, description, cover, url, online, enabled, sort, created_at, updated_at) VALUES
-('flip7', 'Flip 7 · 清澜版', '清华国学四大导师 + 清澜校园场地牌的推运气卡牌游戏，支持 2–4 人联机对战。', '', '/games/flip7/', 1, 1, 10, 0, 0);
+('flip7', 'Flip 7 · 清澜版', '清华国学四大导师 + 清澜校园场地牌的推运气卡牌游戏，支持 2–4 人联机对战。', '', 'games/flip7/', 1, 1, 10, 0, 0);

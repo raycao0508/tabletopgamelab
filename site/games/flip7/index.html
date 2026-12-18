@@ -59,7 +59,7 @@
   .badge-note{font-size:12px; color:var(--muted); margin-top:26px; max-width:520px; line-height:1.6;}
 
   /* ===== lobby ===== */
-  #lobby{position:fixed; inset:0; z-index:41; align-items:center; justify-content:flex-start; gap:16px; padding:40px 20px; text-align:center; background:rgba(251,252,253,.97);}
+  #lobby{position:fixed; inset:0; z-index:41; align-items:center; justify-content:flex-start; gap:16px; padding:40px 20px; text-align:center; background:rgba(251,252,253,.97); overflow-y:auto;}
   #lobby h2{margin:6px 0 2px; font-size:26px; color:var(--text);}
   #lobby .hint{color:var(--muted); font-size:13px; margin-bottom:14px;}
   .lobby-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; width:min(440px,92vw); box-shadow:0 8px 24px rgba(20,40,80,.06);}
@@ -70,6 +70,12 @@
   select{padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#fff; font-size:15px;}
   #code-text{font-size:30px; letter-spacing:6px; font-weight:900; color:var(--gold2); margin:8px 0; font-variant-numeric:tabular-nums;}
   #conn-status{font-size:13px; color:var(--muted); min-height:20px; margin-top:8px;}
+  #rejoin-prompt{border-color:var(--gold);}
+  #room-list{display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto;}
+  .room-item{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; text-align:left; background:#fbfcfe;}
+  .room-code{font-weight:900; letter-spacing:2px; color:var(--gold2); font-size:18px;}
+  .room-meta{font-size:12px; color:var(--muted); margin-top:2px;}
+  .room-list-empty{font-size:13px; color:var(--muted); padding:8px 0;}
   .spin{display:inline-block; width:16px; height:16px; border:2px solid rgba(0,0,0,.15); border-top-color:#2b4a8f; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-3px; margin-right:6px;}
   @keyframes spin{to{transform:rotate(360deg);}}
 
@@ -359,7 +365,7 @@
       <button class="menu-btn ghost" id="btn-venue">🏫 场地牌</button>
       <button class="menu-btn ghost" id="btn-rules">📖 游戏规则</button>
       <button class="menu-btn ghost" id="btn-fx">🎆 特效预览</button>
-      <a class="menu-btn ghost" href="/" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">← 返回桌游实验室</a>
+      <a class="menu-btn ghost" href="../../" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">← 返回桌游实验室</a>
       <div class="badge-note">联机对战基于 MQTT 公共代理（免后端、更稳定），需联网并交换房间号；支持 2–4 人。</div>
     </div>
 
@@ -405,6 +411,18 @@
           <input type="text" id="join-code" placeholder="输入房间号" maxlength="12" autocomplete="off">
           <button class="small-btn primary" id="btn-join">加入</button>
         </div>
+      </div>
+      <div class="lobby-card hidden" id="rejoin-prompt">
+        <h3>🔄 有未结束的房间</h3>
+        <div id="rejoin-text" style="font-size:14px; color:var(--muted); margin-bottom:12px;"></div>
+        <div class="row">
+          <button class="small-btn primary" id="btn-rejoin">重新加入房间</button>
+          <button class="small-btn" id="btn-rejoin-no">忽略</button>
+        </div>
+      </div>
+      <div class="lobby-card">
+        <h3>📋 房间列表</h3>
+        <div id="room-list"><div class="room-list-empty">正在扫描房间…</div></div>
       </div>
       <div id="conn-status"></div>
       <button class="small-btn" id="btn-back">← 返回菜单</button>
@@ -643,8 +661,11 @@
   let myIndex = 0;          // 本地玩家索引
   let amHost = false;       // 联机时是否为房主（权威端）
   let capacity = 2;         // 联机人数
-  let peer = null, conn = null, conns = {};
+  let conns = {};
   let mqttClient = null, roomCode = null, myCid = null, nextIdx = 1;
+  let lobbyClient = null, roomInfoMap = {}, roomInfoCleanupTimer = null;
+  let roomHeartbeat = null, lastRoomInfoAt = 0, awaySeats = new Set();
+  let joinFailTimer = null;
   let pendingTargetResolve = null;
   let questionId = 0;
   let engineBusy = false;
@@ -1276,6 +1297,7 @@
     state.winner = null;
     state.deckCount = deck.length;
     for (const p of state.players) { p.hand = []; p.stay = false; p.bust = false; p.secondChance = (venue === 'majohn') ? 1 : 0; p.realm = 0; p.realm1Pending = false; p.realm2Pending = false; p.declared = -1; }
+    if (amHost) for (const i of awaySeats) { if (state.players[i]) state.players[i].stay = true; }
     if (state.round === 1 && venue) log(`本局场地牌：${venueName()}`);
     if (venue === 'majohn') majohnFx();
     log(`—— 第 ${state.round} 轮开始（${name(state.currentPlayer)} 先手）——`);
@@ -1649,6 +1671,7 @@
     if (hasSC) return 'hit';   // 有卷土重来：绝不主动停牌，肆意奔驰
     const nums = new Set();
     for (const c of pl.hand) if (c.type === 'number') nums.add(c.value);
+    if (nums.size === 0) return 'hit';   // 手里还没有数字牌，任何牌都不会爆牌
     const sc = computeScore(pl.hand);
     const deckN = Math.max(1, state.deckCount);
     let bustProb = 0;
@@ -1658,6 +1681,9 @@
       bustProb += Math.max(0, copies - inHand) / deckN;
     }
     bustProb = Math.min(1, bustProb);
+    // 爆牌概率不大时不要停牌：继续翻牌，而不是见好就收
+    if (bustProb <= 0.18) return 'hit';
+    if (bustProb > 0.42) return 'stay';
     let bestOppTotal = 0, oppActive = false;
     for (let i = 0; i < n; i++) {
       if (i === p) continue;
@@ -1666,13 +1692,11 @@
     }
     const lead = pl.total - bestOppTotal;
     if (nums.size >= 6 && bustProb < 0.28) return 'hit';
-    const stayThreshold = 24 + rnd(0, 6);
+    const stayThreshold = 26 + rnd(0, 8);
     if (sc >= stayThreshold) return 'stay';
-    if (bustProb > 0.42) return 'stay';
-    const ev = (1 - bustProb) * 7;
-    if (ev < 2.2 && sc > 12) return 'stay';
-    if (!oppActive && sc >= 12) return 'stay';
-    if (lead >= 80 && sc >= 18) return 'stay';
+    // 以下“见好就收”的条件只在爆牌风险确实较高时生效
+    if (bustProb > 0.24 && !oppActive && sc >= 20) return 'stay';
+    if (bustProb > 0.24 && lead >= 80 && sc >= 18) return 'stay';
     return 'hit';
   }
 
@@ -1866,16 +1890,23 @@
     $('menu').classList.add('hidden');
     $('lobby').classList.add('hidden');
     $('game').classList.add('hidden');
+    if (name !== 'lobby') {
+      const rp = $('rejoin-prompt');
+      if (rp) rp.classList.add('hidden');
+    }
     if (name === 'menu') $('menu').classList.remove('hidden');
     else if (name === 'lobby') $('lobby').classList.remove('hidden');
     else $('game').classList.remove('hidden');
   }
 
   function backToMenu() {
-    conns = {};
-    if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
-    roomCode = null; myCid = null; nextIdx = 1;
+    const wasHost = amHost;
+    cleanupRoomClient();
+    if (wasHost) clearLastRoom();
+    stopRoomWatcher();
     mode = null; state = null; deck = []; discard = [];
+    $('host-code').classList.add('hidden');
+    $('join-code').value = '';
     $('banner').classList.add('hidden');
     $('target-modal').classList.add('hidden');
     $('bust-overlay').classList.add('hidden');
@@ -1896,6 +1927,196 @@
   }
 
   /* ---------------- 联机（MQTT 公共代理，免后端、更稳定） ---------------- */
+  const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+  const ROOM_INFO_PREFIX = 'flip7/roominfo/';
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function storageGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function storageSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+  function storageRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+  function getPersistentCid() {
+    let v = storageGet('flip7_cid');
+    if (!v) {
+      v = 'u-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      storageSet('flip7_cid', v);
+    }
+    return v;
+  }
+  function getLastRoom() {
+    try { const raw = storageGet('flip7_last_room'); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function saveLastRoom(code) { if (code) storageSet('flip7_last_room', JSON.stringify({ code, ts: Date.now() })); }
+  function clearLastRoom() { storageRemove('flip7_last_room'); }
+
+  function cleanupRoomClient() {
+    const wasHost = amHost, code = roomCode, c = mqttClient;
+    stopRoomHeartbeat();
+    if (joinFailTimer) { clearTimeout(joinFailTimer); joinFailTimer = null; }
+    if (c) {
+      try {
+        if (wasHost && code) {
+          c.publish('flip7/' + code, JSON.stringify({ type: 'roomclosed' }));
+          c.publish(ROOM_INFO_PREFIX + code, '', { retain: true });
+        } else if (code) {
+          c.publish('flip7/' + code, JSON.stringify({ type: 'leave', cid: myCid }));
+        }
+      } catch (e) {}
+      try { c.removeAllListeners(); } catch (e) {}
+      setTimeout(() => { try { c.end(true); } catch (e) {} }, 120);
+    }
+    mqttClient = null; conns = {}; roomCode = null; nextIdx = 1; awaySeats = new Set();
+    amHost = false; myIndex = 0;
+  }
+
+  function roomInfoTopic(code) { return ROOM_INFO_PREFIX + code; }
+  function phaseLabel(phase) {
+    return (phase === 'playing' || phase === 'roundEnd') ? '游戏中'
+      : (phase === 'gameOver' ? '已结束' : '等待中');
+  }
+  function currentRoomInfo() {
+    return {
+      code: roomCode, capacity,
+      joined: 1 + Object.keys(conns).length,
+      away: awaySeats.size,
+      phase: state ? state.phase : 'waiting',
+      venue: venue || null, ts: Date.now(),
+    };
+  }
+  function publishRoomInfo(force) {
+    if (!amHost || !mqttClient || !mqttClient.connected || !roomCode) return;
+    const now = Date.now();
+    if (!force && now - lastRoomInfoAt < 1000) return;
+    lastRoomInfoAt = now;
+    try { mqttClient.publish(roomInfoTopic(roomCode), JSON.stringify(currentRoomInfo()), { retain: true }); } catch (e) {}
+  }
+  function startRoomHeartbeat() {
+    stopRoomHeartbeat();
+    roomHeartbeat = setInterval(() => publishRoomInfo(true), 5000);
+  }
+  function stopRoomHeartbeat() {
+    if (roomHeartbeat) { clearInterval(roomHeartbeat); roomHeartbeat = null; }
+  }
+
+  function renderRoomList() {
+    const el = $('room-list');
+    if (!el) return;
+    const now = Date.now();
+    const rooms = Object.values(roomInfoMap)
+      .filter(r => r && r.code && now - (r.ts || 0) < 20000)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (!rooms.length) {
+      el.innerHTML = '<div class="room-list-empty">暂无其他房间，创建一个吧</div>';
+      return;
+    }
+    const last = getLastRoom();
+    el.innerHTML = rooms.map(r => {
+      const joined = Number(r.joined) || 1;
+      const cap = Number(r.capacity) || 4;
+      const full = joined >= cap;
+      const mine = mode === 'online' && roomCode === r.code && !!mqttClient;
+      const isLast = !!(last && last.code === r.code);
+      const canJoin = !mine && (!full || isLast);
+      const venueLabel = (r.venue && VENUES[r.venue]) ? VENUES[r.venue].name : '无场地';
+      const label = mine ? '当前房间' : (isLast ? '重新加入' : (full ? '已满' : '一键加入'));
+      return `<div class="room-item">
+        <div>
+          <div class="room-code">${escHtml(r.code)}</div>
+          <div class="room-meta">${joined}/${cap} 人 · ${escHtml(phaseLabel(r.phase))} · ${escHtml(venueLabel)}${r.away ? ` · ${Number(r.away) || 0} 人暂离` : ''}</div>
+        </div>
+        <button class="small-btn${canJoin ? ' primary' : ''}" data-room-code="${escHtml(r.code)}" ${canJoin ? '' : 'disabled'}>${label}</button>
+      </div>`;
+    }).join('');
+  }
+
+  function maybeShowRejoinPrompt() {
+    const el = $('rejoin-prompt');
+    if (!el) return;
+    if ($('lobby').classList.contains('hidden')) { el.classList.add('hidden'); return; }
+    if (mode === 'online' && mqttClient) { el.classList.add('hidden'); return; }
+    const last = getLastRoom();
+    if (!last || !last.code) { el.classList.add('hidden'); return; }
+    const info = roomInfoMap[last.code];
+    const now = Date.now();
+    if (!info || now - (info.ts || 0) > 20000 || info.phase === 'gameOver') {
+      el.classList.add('hidden');
+      return;
+    }
+    $('rejoin-text').textContent =
+      `房间 ${last.code}（${info.joined || 1}/${info.capacity || 4} 人，${phaseLabel(info.phase)}）仍在进行，是否重新加入？`;
+    el.classList.remove('hidden');
+  }
+
+  function stopRoomWatcher() {
+    if (roomInfoCleanupTimer) { clearInterval(roomInfoCleanupTimer); roomInfoCleanupTimer = null; }
+    if (lobbyClient) {
+      const c = lobbyClient; lobbyClient = null;
+      try { c.removeAllListeners(); c.end(true); } catch (e) {}
+    }
+    roomInfoMap = {};
+  }
+
+  async function startRoomWatcher() {
+    if (lobbyClient) return;
+    if (!myCid) myCid = getPersistentCid();
+    renderRoomList();
+    try {
+      await loadMQTT();
+      if (!window.mqtt) {
+        $('room-list').innerHTML = '<div class="room-list-empty">无法加载联机组件</div>';
+        return;
+      }
+      const client = window.mqtt.connect(BROKER_URL, {
+        clientId: 'l-' + myCid + '-' + Math.random().toString(36).slice(2, 7),
+        clean: true, connectTimeout: 10000,
+      });
+      lobbyClient = client;
+      client.on('connect', () => {
+        if (client !== lobbyClient) return;
+        client.subscribe(ROOM_INFO_PREFIX + '+');
+      });
+      client.on('message', (topic, payload) => {
+        if (client !== lobbyClient) return;
+        if (!topic.startsWith(ROOM_INFO_PREFIX)) return;
+        const code = topic.slice(ROOM_INFO_PREFIX.length);
+        if (!/^[A-Z0-9]{3,12}$/.test(code)) return;
+        const text = payload.toString();
+        if (!text) {
+          delete roomInfoMap[code]; renderRoomList(); maybeShowRejoinPrompt(); return;
+        }
+        let info;
+        try { info = JSON.parse(text); } catch (e) { return; }
+        if (!info || typeof info !== 'object') return;
+        info.code = code;
+        info.ts = Number(info.ts) || Date.now();
+        roomInfoMap[code] = info;
+        renderRoomList();
+        maybeShowRejoinPrompt();
+      });
+      client.on('error', () => {});
+      if (roomInfoCleanupTimer) clearInterval(roomInfoCleanupTimer);
+      roomInfoCleanupTimer = setInterval(() => {
+        const now = Date.now();
+        let changed = false;
+        for (const k of Object.keys(roomInfoMap)) {
+          if (now - (roomInfoMap[k].ts || 0) > 20000) { delete roomInfoMap[k]; changed = true; }
+        }
+        if (changed) { renderRoomList(); maybeShowRejoinPrompt(); }
+      }, 5000);
+    } catch (e) {}
+  }
+
+  function openLobby() {
+    showScreen('lobby');
+    if (!myCid) myCid = getPersistentCid();
+    setStatus('');
+    $('host-code').classList.add('hidden');
+    maybeShowRejoinPrompt();
+    startRoomWatcher();
+  }
+
   function loadMQTT() {
     return new Promise((resolve) => {
       if (window.mqtt) return resolve();
@@ -1929,6 +2150,9 @@
       setStatus('加载联机组件…', true);
       await loadMQTT();
       if (!window.mqtt) { setStatus('无法加载联机组件，请检查网络'); return; }
+      if (mqttClient) cleanupRoomClient();
+      if (!myCid) myCid = getPersistentCid();
+      $('rejoin-prompt').classList.add('hidden');
       capacity = parseInt($('capacity').value, 10) || 2;
       // 解析场地模式：随机 / 无 / 固定
       const vm = $('venue-mode').value;
@@ -1936,47 +2160,82 @@
       else if (vm === 'fixed') venue = $('venue-fixed').value;
       else venue = null;
       const code = randomCode();
-      roomCode = code; nextIdx = 1; conns = {};
-      myCid = 'h-' + Math.random().toString(36).slice(2, 10);
+      roomCode = code; nextIdx = 1; conns = {}; awaySeats = new Set(); state = null;
+      clearLastRoom();
+      lastRoomInfoAt = 0;
       setStatus('创建房间中…', true);
-      mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: myCid, clean: true, connectTimeout: 10000 });
-      mqttClient.on('connect', () => {
+      const client = window.mqtt.connect(BROKER_URL, {
+        clientId: 'h-' + myCid + '-' + Math.random().toString(36).slice(2, 7),
+        clean: true, connectTimeout: 10000,
+        will: { topic: roomInfoTopic(code), payload: '', retain: true, qos: 0 },
+      });
+      mqttClient = client;
+      client.on('connect', () => {
+        if (client !== mqttClient) return;
         amHost = true; myIndex = 0; mode = 'online';
-        mqttClient.subscribe('flip7/' + code);
+        client.subscribe('flip7/' + code);
         $('host-code').classList.remove('hidden');
         $('code-text').textContent = code;
         setStatus(`等待玩家加入… 0/${capacity - 1}`, true);
+        publishRoomInfo(true);
+        startRoomHeartbeat();
       });
-      mqttClient.on('message', (topic, payload) => {
+      client.on('message', (topic, payload) => {
+        if (client !== mqttClient) return;
+        if (topic !== 'flip7/' + code) return;
         let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
         onMqttMessage(msg);
       });
-      mqttClient.on('error', e => setStatus('连接错误：' + (e && e.message || e)));
+      client.on('error', e => { if (client === mqttClient) setStatus('连接错误：' + (e && e.message || e)); });
     } catch (e) { setStatus('错误：' + e.message); }
   }
 
-  async function joinGame() {
-    const code = $('join-code').value.trim().toUpperCase();
+  async function joinGame(codeArg) {
+    const input = (typeof codeArg === 'string') ? codeArg : $('join-code').value;
+    const code = String(input || '').trim().toUpperCase();
     if (!code) { setStatus('请输入房间号'); return; }
+    if (!/^[A-Z0-9]{3,12}$/.test(code)) { setStatus('房间号格式不正确'); return; }
     try {
       setStatus('加载联机组件…', true);
       await loadMQTT();
       if (!window.mqtt) { setStatus('无法加载联机组件，请检查网络'); return; }
-      roomCode = code;
-      myCid = 'g-' + Math.random().toString(36).slice(2, 10);
+      if (mqttClient) cleanupRoomClient();
+      if (!myCid) myCid = getPersistentCid();
+      $('rejoin-prompt').classList.add('hidden');
+      roomCode = code; myIndex = -1; amHost = false; nextIdx = 1; conns = {}; awaySeats = new Set();
+      state = null; mode = 'online';
+      $('join-code').value = code;
       setStatus('正在连接…', true);
-      mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: myCid, clean: true, connectTimeout: 10000 });
-      mqttClient.on('connect', () => {
-        amHost = false; mode = 'online';
-        mqttClient.subscribe('flip7/' + code);
-        mqttPublish({ type: 'join', cid: myCid });
-        setStatus('已连接，等待房主开始…', true);
+      const client = window.mqtt.connect(BROKER_URL, {
+        clientId: 'g-' + myCid + '-' + Math.random().toString(36).slice(2, 7),
+        clean: true, connectTimeout: 10000,
+        will: { topic: 'flip7/' + code, payload: JSON.stringify({ type: 'leave', cid: myCid }), qos: 0, retain: false },
       });
-      mqttClient.on('message', (topic, payload) => {
+      mqttClient = client;
+      client.on('connect', () => {
+        if (client !== mqttClient) return;
+        setStatus('已连接，等待房主确认…', true);
+        client.subscribe('flip7/' + code, () => {
+          if (client !== mqttClient) return;
+          mqttPublish({ type: 'join', cid: myCid });
+        });
+        if (joinFailTimer) clearTimeout(joinFailTimer);
+        joinFailTimer = setTimeout(() => {
+          if (client === mqttClient && myIndex < 0) {
+            setStatus('未找到该房间或房主未响应，请检查房间号');
+            cleanupRoomClient();
+            mode = null;
+            maybeShowRejoinPrompt();
+          }
+        }, 8000);
+      });
+      client.on('message', (topic, payload) => {
+        if (client !== mqttClient) return;
+        if (topic !== 'flip7/' + code) return;
         let msg; try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
         onMqttMessage(msg);
       });
-      mqttClient.on('error', e => setStatus('连接错误：' + (e && e.message || e)));
+      client.on('error', e => { if (client === mqttClient) setStatus('连接错误：' + (e && e.message || e)); });
     } catch (e) { setStatus('错误：' + e.message); }
   }
 
@@ -1992,6 +2251,7 @@
   function broadcast() {
     if (!amHost) return;
     mqttPublish({ type: 'state', state: snapshot() });
+    publishRoomInfo();
   }
   function snapshot() {
     return {
@@ -2019,17 +2279,48 @@
     if (amHost) {
       // 房主（权威端）：只处理来自加入者的消息
       if (msg.type === 'join') {
+        // 已在房间的座位（重新加入）：保留原座位与进度
+        const existingKey = Object.keys(conns).find(k => conns[k] === msg.cid);
+        if (existingKey !== undefined) {
+          const idx = Number(existingKey);
+          awaySeats.delete(idx);
+          mqttPublish({ type: 'assign', cid: msg.cid, index: idx, rejoin: true, capacity });
+          if (state) mqttPublish({ type: 'state', state: snapshot() });
+          publishRoomInfo(true);
+          return;
+        }
         if (nextIdx >= capacity) { mqttPublish({ type: 'full', cid: msg.cid }); return; }
         const idx = nextIdx++;
         conns[idx] = msg.cid;
-        mqttPublish({ type: 'assign', cid: msg.cid, index: idx });
+        mqttPublish({ type: 'assign', cid: msg.cid, index: idx, capacity });
         const joined = Object.keys(conns).length;
         setStatus(`玩家已加入 ${joined}/${capacity - 1}…`, true);
+        publishRoomInfo(true);
         if (joined >= capacity - 1 && !state) {
           setStatus('全员到齐，开始对局！');
           state = initState(capacity);
           showScreen('game');
           newRound();
+        }
+      } else if (msg.type === 'leave') {
+        const existingKey = Object.keys(conns).find(k => conns[k] === msg.cid);
+        if (existingKey !== undefined) {
+          const idx = Number(existingKey);
+          awaySeats.add(idx);
+          if (state && state.phase === 'playing') {
+            const pl = state.players[idx];
+            if (pl && !pl.stay && !pl.bust) {
+              pl.stay = true;
+              log(`{${idx}} 离开房间，自动停留。`);
+              if (state.currentPlayer === idx) {
+                if (!advanceTurn()) { endRound(); }
+                else { runTurn(); }
+              } else {
+                render();
+              }
+            }
+          }
+          publishRoomInfo(true);
         }
       } else if (msg.type === 'act') {
         if (state && state.phase === 'playing' && state.currentPlayer === msg.index) commitMove(msg.index, msg.act);
@@ -2044,11 +2335,28 @@
       }
     } else {
       // 加入者（瘦客户端）：只处理房主的消息
-      if (msg.type === 'assign' && msg.cid === myCid) { myIndex = msg.index; setStatus('已加入，等待其他玩家…', true); }
-      else if (msg.type === 'full' && msg.cid === myCid) { setStatus('房间已满，无法加入'); }
-      else if (msg.type === 'state') {
+      if (msg.type === 'assign' && msg.cid === myCid) {
+        if (joinFailTimer) { clearTimeout(joinFailTimer); joinFailTimer = null; }
+        myIndex = msg.index;
+        if (msg.capacity) capacity = msg.capacity;
+        saveLastRoom(roomCode);
+        $('rejoin-prompt').classList.add('hidden');
+        if (!state) setStatus('已加入房间 ' + roomCode + '，等待房主…', true);
+        if (msg.rejoin) toast('已回到原房间');
+      } else if (msg.type === 'full' && msg.cid === myCid) {
+        if (joinFailTimer) { clearTimeout(joinFailTimer); joinFailTimer = null; }
+        setStatus('房间已满，无法加入');
+        cleanupRoomClient();
+        mode = null;
+        maybeShowRejoinPrompt();
+      } else if (msg.type === 'roomclosed') {
+        clearLastRoom();
+        backToMenu();
+        toast('房主已关闭房间');
+      } else if (msg.type === 'state') {
         if ($('game').classList.contains('hidden')) showScreen('game');
         applySnapshot(msg.state);
+        if (roomCode) saveLastRoom(roomCode);
       } else if (msg.type === 'askTarget' && msg.cid === myCid) {
         showTargetModal(msg.drawer, msg.card, t => send({ type: 'target', qid: msg.qid, target: t }));
       } else if (msg.type === 'fx') {
@@ -2068,7 +2376,7 @@
   /* ---------------- 事件绑定 ---------------- */
   function bind() {
     $('btn-vs-ai').onclick = startAiGame;
-    $('btn-online').onclick = () => { showScreen('lobby'); setStatus(''); };
+    $('btn-online').onclick = openLobby;
     $('btn-rules').onclick = () => $('rules-modal').classList.remove('hidden');
     $('btn-rules-close').onclick = () => $('rules-modal').classList.add('hidden');
     $('btn-rules-venue').onclick = () => { $('rules-modal').classList.add('hidden'); renderVenues(); $('venue-modal').classList.remove('hidden'); };
@@ -2092,8 +2400,15 @@
     $('fx-prev-flip7').onclick = () => previewFx(() => celebrateFlip7(), 3200);
     $('fx-prev-totem').onclick = () => previewFx(() => totemSave(0), 2600);
 
-    $('btn-host').onclick = hostGame;
-    $('btn-join').onclick = joinGame;
+    $('btn-host').onclick = () => hostGame();
+    $('btn-join').onclick = () => joinGame();
+    $('btn-rejoin').onclick = () => { const last = getLastRoom(); if (last && last.code) joinGame(last.code); };
+    $('btn-rejoin-no').onclick = () => { clearLastRoom(); maybeShowRejoinPrompt(); };
+    $('room-list').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-room-code]');
+      if (!btn || btn.disabled) return;
+      joinGame(btn.dataset.roomCode);
+    });
     $('venue-mode').onchange = () => { $('venue-fixed').style.display = ($('venue-mode').value === 'fixed') ? '' : 'none'; };
     $('btn-copy').onclick = async () => {
       const t = $('code-text').textContent;
@@ -2126,6 +2441,7 @@
     window.addEventListener('beforeunload', () => { if (mqttClient) { try { mqttClient.end(true); } catch (e) {} } });
   }
 
+  myCid = getPersistentCid();
   bind();
   showScreen('menu');
   ensureAnime();

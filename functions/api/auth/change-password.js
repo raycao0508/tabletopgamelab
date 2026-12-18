@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
     // 注销该用户所有旧会话，并签发新会话
     await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
     const session = await createSession(env, user.id, request);
-    return json({ ok: true }, 200, { 'Set-Cookie': session.cookie });
+    return json({ ok: true, token: session.token }, 200, { 'Set-Cookie': session.cookie });
   } catch (e) {
     return json({ error: '修改失败：' + (e.message || '数据库错误') }, 500);
   }

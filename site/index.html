@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tabletop Game Lab · 桌游实验室</title>
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
+    <a class="brand" href="./"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
     <nav class="site-nav">
-      <a href="/">首页</a>
-      <a href="/#games">桌游列表</a>
+      <a href="./">首页</a>
+      <a href="./#games">桌游列表</a>
       <span class="sep"></span>
       <span id="nav-auth"></span>
     </nav>
@@ -41,7 +41,8 @@
 
 <footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
 
-<script src="/assets/site.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/site.js"></script>
 <script>
 function renderGames(games) {
   const grid = document.getElementById('games-grid');
@@ -56,7 +57,7 @@ function renderGames(games) {
     const cover = g.cover
       ? `<img src="${esc(g.cover)}" alt="${esc(g.title)}">`
       : esc((g.title || '?').replace(/\s.*/, '').slice(0, 3));
-    return `<a class="game-card" href="${esc(g.url)}">
+    return `<a class="game-card" href="${esc(gameHref(g.url))}">
       <div class="game-cover">${cover}</div>
       <h3>${esc(g.title)}</h3>
       <div class="desc">${esc(g.description || '')}</div>
@@ -77,7 +78,7 @@ async function loadGames() {
     renderGames([{
       slug: 'flip7', title: 'Flip 7 · 清澜版',
       description: '清华国学四大导师 + 清澜校园场地牌的推运气卡牌游戏，支持 2–4 人联机对战。',
-      url: '/games/flip7/', online: 1,
+      url: 'games/flip7/', online: 1,
     }]);
   }
 }

@@ -80,6 +80,17 @@ export function getCookie(request, name) {
   return null;
 }
 
+// 同时也支持 Authorization: Bearer <token>（GitHub Pages 跨域访问时不用 Cookie）
+export function getBearerToken(request) {
+  const raw = request.headers.get('Authorization') || '';
+  if (raw.toLowerCase().startsWith('bearer ')) return raw.slice(7).trim() || null;
+  return null;
+}
+
+export function getSessionToken(request) {
+  return getBearerToken(request) || getCookie(request, 'tgl_session');
+}
+
 function cookieAttrs(request, maxAge) {
   const secure = new URL(request.url).protocol === 'https:';
   return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -105,14 +116,14 @@ export async function createSession(env, userId, request) {
 }
 
 export async function destroySession(env, request) {
-  const token = getCookie(request, 'tgl_session');
+  const token = getSessionToken(request);
   if (!token) return;
   const tokenHash = await sha256Hex(token);
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
 }
 
 export async function getUser(request, env) {
-  const token = getCookie(request, 'tgl_session');
+  const token = getSessionToken(request);
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
   const row = await env.DB.prepare(

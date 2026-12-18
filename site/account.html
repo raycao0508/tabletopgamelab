@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>我的账号 · Tabletop Game Lab</title>
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
+    <a class="brand" href="./"><span class="mark">♞</span> Tabletop Game Lab <small>桌游实验室</small></a>
     <nav class="site-nav">
-      <a href="/">首页</a>
-      <a href="/#games">桌游列表</a>
+      <a href="./">首页</a>
+      <a href="./#games">桌游列表</a>
       <span class="sep"></span>
       <span id="nav-auth"></span>
     </nav>
@@ -24,7 +24,7 @@
     <div id="need-login" class="panel narrow hidden" style="display:none;">
       <h2>需要登录</h2>
       <p class="sub">请先登录后再查看你的账号信息。</p>
-      <a class="btn block" href="/login.html">去登录</a>
+      <a class="btn block" href="login.html">去登录</a>
     </div>
 
     <div id="account-panel" style="display:none;">
@@ -42,7 +42,7 @@
           <div class="stat"><div class="k">用户 ID</div><div class="v" id="p-id">—</div></div>
         </div>
         <div id="admin-link-wrap" style="display:none;">
-          <a class="btn ghost" href="/admin.html">进入管理后台</a>
+          <a class="btn ghost" href="admin.html">进入管理后台</a>
         </div>
       </div>
 
@@ -71,7 +71,8 @@
 </main>
 
 <footer class="site-footer">Tabletop Game Lab · 桌游实验室</footer>
-<script src="/assets/site.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/site.js"></script>
 <script>
 (async function () {
   const user = await getMe();
@@ -88,7 +89,7 @@
 
   document.getElementById('logout-btn').addEventListener('click', async () => {
     await api('/api/auth/logout', { method: 'POST' });
-    location.href = '/';
+    location.href = './';
   });
 
   document.getElementById('pwd-form').addEventListener('submit', async (e) => {

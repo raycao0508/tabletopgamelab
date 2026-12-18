@@ -23,6 +23,7 @@ export async function onRequestPost({ request, env }) {
     return json({
       ok: true,
       user: { id: row.id, username: row.username, role: row.role },
+      token: session.token,
     }, 200, { 'Set-Cookie': session.cookie });
   } catch (e) {
     return json({ error: '登录失败：' + (e.message || '数据库错误') }, 500);
