@@ -93,16 +93,7 @@
   #roundinfo{text-align:center; font-size:12px; color:var(--muted); padding:2px 0 0;}
   #venue-bar{margin:4px 12px 0; padding:8px 12px; border-radius:10px; font-size:13px; font-weight:700; text-align:center;
     background:#fff; border:1px solid var(--line); box-shadow:0 3px 10px rgba(20,40,80,.06); color:var(--text);}
-  #card-count{margin:4px 12px 0; padding:7px 10px; border-radius:10px; font-size:12px; text-align:center; line-height:1.6;
-    background:#fff; border:1px solid var(--line); box-shadow:0 3px 10px rgba(20,40,80,.06); color:var(--text);}
-  #card-count .cc-chip{display:inline-flex; flex-direction:column; align-items:center; justify-content:center; width:40px; height:46px; margin:3px; border-radius:8px; background:#f1f4f8; border:1px solid var(--line); vertical-align:middle;}
-  #card-count .cc-chip b{font-size:17px; font-weight:900; color:#1a2332; line-height:1;}
-  #card-count .cc-chip i{font-style:normal; font-size:11px; color:var(--muted); line-height:1; margin-top:3px;}
-  #card-count .cc-chip.cc-low{border-color:#f59e0b; background:#fff7e6;}
-  #card-count .cc-chip.cc-low i{color:#b45309; font-weight:800;}
-  #card-count .cc-chip.cc-zero{border-color:#dc2626; background:#fee2e2;}
-  #card-count .cc-chip.cc-zero b{color:#b91c1c;}
-  #card-count .cc-chip.cc-zero i{color:#b91c1c; font-weight:800;}
+  .badge.bust-prob{font-weight:800; white-space:nowrap; border-width:1px; border-style:solid;}
 
   /* ===== table ===== */
   #table{flex:1; display:flex; flex-direction:column; gap:6px; padding:0 12px; min-height:0; position:relative; overflow-y:auto;}
@@ -438,7 +429,6 @@
       </header>
       <div id="roundinfo"></div>
       <div id="venue-bar" class="hidden"></div>
-      <div id="card-count" class="hidden"></div>
 
       <main id="table">
         <div id="zones-above"></div>
@@ -695,9 +685,9 @@
       juice: '押中后那张牌变成闪闪发亮的 13，且永远不爆——押对的瞬间拥有“改写现实”的快感。' },
     yinke: { icon: '🔬', name: '寅恪楼', color: '#b45309',
       background: '清澜山接待/科技/艺术/高研中心，取名自陈寅恪。先生提倡“独立之精神，自由之思想”。',
-      concept: '独立之精神——信息就是力量，看清牌堆，自由决策。',
-      effect: '所有玩家都能看到「记牌表」：每个数字 0–12 在牌堆里还剩多少张。',
-      juice: '算牌的快感：知道每个数字还剩几张，就能精准判断爆牌风险，把命运握在自己手里。' },
+      concept: '独立之精神——信息就是力量，看清爆牌概率，自由决策。',
+      effect: '所有玩家都能看到下一张牌的爆牌几率（自己已有数字牌的剩余张数 ÷ 牌堆剩余张数），几率越高颜色越红。',
+      juice: '算牌的快感：红色越深，越知道该不该再翻一张——把命运握在自己手里。' },
     majohn: { icon: '⚽', name: '马约翰体育中心', color: '#16a34a',
       background: '清澜山室内体育馆，取名自清华体育教授马约翰。“无体育，不清华”“为祖国健康工作五十年”。',
       concept: '带伤也要完成比赛——每轮都有一张“卷土重来”，让你肆意奔驰。',
@@ -1728,7 +1718,6 @@
     state.lastAdded = justAddedId;
     renderTopbar();
     renderVenueBar();
-    renderCardCount();
     renderZones();
     renderControls();
     renderBanner();
@@ -1749,19 +1738,32 @@
     }
   }
 
-  function renderCardCount() {
-    const el = $('card-count');
-    if (venue !== 'yinke') { el.classList.add('hidden'); return; }
+  // 寅恪楼：下一张牌的爆牌几率 = 自己已有数字牌的剩余张数 ÷ 牌堆剩余张数
+  function bustChance(i) {
+    const pl = state.players[i];
+    if (!pl) return 0;
+    const deckN = state.deckCount || 0;
+    if (deckN <= 0) return 0;
     const counts = currentDeckCounts();
-    if (!counts) { el.classList.add('hidden'); return; }
-    let html = '<span style="font-weight:800; margin-right:4px;">📊 记牌表</span>';
-    for (let v = 0; v <= 12; v++) {
-      const n = counts[v];
-      const cls = n === 0 ? ' cc-zero' : (n <= 2 ? ' cc-low' : '');
-      html += `<span class="cc-chip${cls}"><b>${v}</b><i>×${n}</i></span>`;
+    if (!counts) return 0;
+    const seen = new Set();
+    let bad = 0;
+    for (const c of pl.hand) {
+      if (c.type === 'number' && !seen.has(c.value)) {
+        seen.add(c.value);
+        bad += counts[c.value] || 0;
+      }
     }
-    el.innerHTML = html;
-    el.classList.remove('hidden');
+    return Math.max(0, Math.min(1, bad / deckN));
+  }
+
+  function bustChanceHtml(i) {
+    const prob = bustChance(i);
+    const pct = Math.round(prob * 100);
+    // 0% 为绿色，50% 以上为红色
+    const hue = Math.max(0, 130 - prob * 260);
+    const label = (mode === 'ai' ? i === 0 : i === myIndex) ? '你的爆牌率' : '爆牌率';
+    return `<span class="badge bust-prob" style="color:hsl(${hue},75%,28%); border-color:hsl(${hue},70%,50%); background:hsl(${hue},80%,93%);">💥 ${label} ${pct}%</span>`;
   }
 
   function renderTopbar() {
@@ -1797,6 +1799,7 @@
     const roundPts = pl.bust ? 0 : computeScore(pl.hand);
     let badges = '';
     if (active) badges += '<span class="badge turn">行动中</span>';
+    if (venue === 'yinke' && !pl.bust) badges += bustChanceHtml(i);
     if (pl.secondChance > 0) badges += '<span class="badge second">❤️ 卷土重来 ×' + pl.secondChance + '</span>';
     if (pl.declared >= 0) badges += '<span class="badge declare">🔮 押 ' + pl.declared + '</span>';
     if (pl.stay) badges += '<span class="badge stay">✋ 停留</span>';
